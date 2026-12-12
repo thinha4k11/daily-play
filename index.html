@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Xem Dailymotion theo tập</title>
+<title>Dailymotion</title>
 <meta name="theme-color" content="#111318">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -80,7 +80,7 @@ label.chk input{width:20px;min-height:20px}
 </div>
 
 <div class="wrap">
-  <div class="top"><h1>Xem Dailymotion theo tập</h1><button id="syncBtn" type="button">⇅ Đồng bộ</button><button id="add" type="button">+ Thêm link</button></div>
+  <div class="top"><h1>Dailymotion</h1><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
   <div id="sync" hidden>
     <b>Chuyển dữ liệu sang máy khác</b>
     <span class="mute">Máy này: bấm “Sao chép dữ liệu” rồi gửi đoạn mã qua Zalo/email. Máy kia: dán vào ô dưới và bấm “Nhập”. Dữ liệu được gộp, tập xem gần nhất được giữ.</span>
@@ -298,7 +298,7 @@ $('#imp').addEventListener('click',()=>{
   if(rec.length)load(rec[0].input);
 });
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'+ Thêm link';if(on)$('#url').focus()}
+function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'Thêm link';if(on)$('#url').focus()}
 $('#add').addEventListener('click',()=>showForm($('#f').hidden));
 renderRecent();
 const rec=ls.get('dm_recent',[]);

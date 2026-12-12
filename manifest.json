@@ -1,6 +1,6 @@
 {
-  "name": "Xem Dailymotion theo tập",
-  "short_name": "Daily Play",
+  "name": "Dailymotion",
+  "short_name": "Dailymotion",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
