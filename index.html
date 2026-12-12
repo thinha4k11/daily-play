@@ -148,7 +148,14 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #cpanel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(560px,calc(100% - 12px));background:rgba(0,0,0,.8);border:1px solid #555;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
 #ctl.show #cpanel{opacity:1;pointer-events:auto}
 #seekRow{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font:12px/1 "Segoe UI",Tahoma,sans-serif}
-#seek{flex:1;min-height:26px;padding:0;border:0;background:none;accent-color:#fff;width:auto}
+#seek{flex:1;-webkit-appearance:none;appearance:none;height:26px;min-height:26px;padding:0;margin:0;border:0;width:auto;cursor:pointer;
+  background:linear-gradient(#fff,#fff) 0 50%/var(--p,0%) 4px no-repeat,linear-gradient(#666,#666) 0 50%/100% 4px no-repeat}
+#seek::-webkit-slider-runnable-track{height:4px;background:transparent}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;background:#fff;border:0}
+#seek::-moz-range-track{height:4px;background:transparent}
+#seek::-moz-range-thumb{width:12px;height:12px;background:#fff;border:0;border-radius:0}
+#icons button:focus,#seek:focus{outline:0}
+#icons button:focus-visible,#seek:focus-visible{outline:1px solid #fff;outline-offset:-3px}
 #icons{display:flex;justify-content:center}
 #icons button{flex:1 1 0;max-width:54px;height:44px;min-height:44px;background:none;border:0;color:#fff;display:grid;place-items:center;padding:0}
 #icons button:hover{background:rgba(255,255,255,.14)}
@@ -353,7 +360,7 @@ function play(k){
   const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
   playVideo(v.id,st,start);
   $('#now').textContent=`#${k+1} · ${v.title}`;
-  $('#player').classList.add('on');applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';
+  $('#player').classList.add('on');applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';seekFill();
   if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
@@ -645,23 +652,25 @@ ctl.addEventListener('mouseleave',()=>{if(Date.now()-lastTouch>800){clearTimeout
 ctl.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;
   lastTouch=Date.now();
-  if(e.target.closest('#cpanel')){showCtl();return}
+  if(inPanel(e)){showCtl();return}
   if(ctl.classList.contains('show')){closePop();ctl.classList.remove('show')}else showCtl();
 });
+const inPanel=e=>e.composedPath().includes($('#cpanel'));
 ctl.addEventListener('click',e=>{
-  if(Date.now()-lastTouch<800||e.target.closest('#cpanel'))return;
+  if(Date.now()-lastTouch<800||inPanel(e))return;
   if(!$('#pop').hidden){closePop();return}
   act('play');
 });
-ctl.addEventListener('dblclick',e=>{if(!e.target.closest('#cpanel')&&Date.now()-lastTouch>800)act('fs')});
+ctl.addEventListener('dblclick',e=>{if(!inPanel(e)&&Date.now()-lastTouch>800)act('fs')});
 const fmtT=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 function onTime(st){
   if(seeking)return;
   const d=st.videoDuration||0,t=st.videoTime||0;
   if(d){$('#seek').max=Math.floor(d);$('#tDur').textContent=fmtT(d)}
-  $('#seek').value=Math.floor(t);$('#tCur').textContent=fmtT(t);
+  $('#seek').value=Math.floor(t);$('#tCur').textContent=fmtT(t);seekFill();
 }
-$('#seek').addEventListener('input',()=>{seeking=true;$('#tCur').textContent=fmtT(+$('#seek').value);showCtl()});
+function seekFill(){const sk=$('#seek'),mx=+sk.max||1;sk.style.setProperty('--p',Math.min(100,(+sk.value/mx)*100)+'%')}
+$('#seek').addEventListener('input',()=>{seeking=true;$('#tCur').textContent=fmtT(+$('#seek').value);seekFill();showCtl()});
 $('#seek').addEventListener('change',()=>{if(dmp)dmp.seek(+$('#seek').value);seeking=false});
 async function seekBy(dt){if(!dmp)return;const st=await dmp.getState();dmp.seek(Math.max(0,(st.videoTime||0)+dt));}
 function setFs(on){
@@ -706,7 +715,9 @@ function act(a){
   else if(a==='fs')setFs(!isFs);
   else if(a==='x')setFs(false);
 }
-$('#icons').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)});
+$('#icons').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)});
+$('#pop').addEventListener('click',e=>e.stopPropagation());
+$('#seekRow').addEventListener('click',e=>e.stopPropagation());
 document.addEventListener('keydown',e=>{
   if(!$('#player').classList.contains('on')||!$('#ov').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.id!=='seek')return;
   const k=e.key;
