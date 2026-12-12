@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xem Dailymotion theo tập</title>
 <meta name="theme-color" content="#111318">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#111318;--panel:#1b1e25;--line:#2a2e38;--ink:#eef0f4;--mute:#9aa1ad;--acc:#2b7bff;--ok:#3ccf8e}
 *{box-sizing:border-box;min-width:0}
@@ -45,7 +50,9 @@ h1{font-size:20px;margin:4px 0 12px}
 .saved summary::after{content:"▾";color:var(--mute);font-size:18px}
 .saved details[open] summary::after{content:"▴"}
 .saved summary b,.saved summary small{display:block}.saved summary small{color:var(--mute);font-size:13px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px}.top button{min-height:40px;font-size:14px}
+.top{display:flex;align-items:center;gap:8px}.top h1{flex:1}.top button{min-height:40px;font-size:14px}
+#sync{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
+#sync textarea{width:100%;min-height:90px;font:13px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .saved .menu{display:grid;gap:6px;padding:0 8px 8px}
 .card{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
 .card.act{border-color:var(--acc)}
@@ -73,7 +80,15 @@ label.chk input{width:20px;min-height:20px}
 </div>
 
 <div class="wrap">
-  <div class="top"><h1>Xem Dailymotion theo tập</h1><button id="add" type="button">+ Thêm link</button></div>
+  <div class="top"><h1>Xem Dailymotion theo tập</h1><button id="syncBtn" type="button">⇅ Đồng bộ</button><button id="add" type="button">+ Thêm link</button></div>
+  <div id="sync" hidden>
+    <b>Chuyển dữ liệu sang máy khác</b>
+    <span class="mute">Máy này: bấm “Sao chép dữ liệu” rồi gửi đoạn mã qua Zalo/email. Máy kia: dán vào ô dưới và bấm “Nhập”. Dữ liệu được gộp, tập xem gần nhất được giữ.</span>
+    <button id="exp" class="pri" type="button">Sao chép dữ liệu</button>
+    <textarea id="impText" placeholder="Dán đoạn mã DMV1:… vào đây"></textarea>
+    <button id="imp" type="button">Nhập</button>
+    <span class="mute" id="syncMsg"></span>
+  </div>
   <form id="f" class="row" hidden>
     <input id="url" type="text" inputmode="url" placeholder="Dán link danh sách phát hoặc kênh" autocomplete="off">
     <button class="pri" type="submit">Mở</button>
@@ -256,6 +271,33 @@ window.addEventListener('message',e=>{
   if(/video_end|event=end\b|"end"/.test(d)&&$('#auto').checked&&Date.now()-lastEnd>3000){lastEnd=Date.now();play(cur+1)}
 });
 
+function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_'))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
+const b64e=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
+function sm(t){$('#syncMsg').textContent=t}
+$('#syncBtn').addEventListener('click',()=>{$('#sync').hidden=!$('#sync').hidden;sm('')});
+$('#exp').addEventListener('click',async()=>{
+  const code='DMV1:'+b64e(JSON.stringify(collect()));
+  try{await navigator.clipboard.writeText(code);sm('Đã sao chép. Dán vào Zalo/email để gửi sang máy kia.')}
+  catch{$('#impText').value=code;$('#impText').select();sm('Không tự sao chép được — hãy chép đoạn mã đang được chọn trong ô.')}
+});
+$('#imp').addEventListener('click',()=>{
+  let d;try{const t=$('#impText').value.trim();if(!t.startsWith('DMV1:'))throw 0;d=JSON.parse(b64d(t.slice(5)))}catch{sm('Mã không hợp lệ. Kiểm tra đã dán đủ đoạn bắt đầu bằng DMV1:');return}
+  const rec=ls.get('dm_recent',[]);let n=0;
+  for(const r of d.dm_recent||[]){
+    const i=rec.findIndex(x=>x.key===r.key), e=rec[i];
+    if(!e||(r.when||0)>(e.when||0)){
+      if(e)rec[i]=r;else rec.push(r);n++;
+      for(const p of ['dm_last_','dm_sort_'])if(d[p+r.key]!==undefined)ls.set(p+r.key,d[p+r.key]);
+    }
+  }
+  rec.sort((a,b)=>(b.when||0)-(a.when||0));ls.set('dm_recent',rec);
+  seen={...seen,...(d.dm_seen||{})};ls.set('dm_seen',seen);
+  ls.set('dm_time',{...ls.get('dm_time',{}),...(d.dm_time||{})});
+  $('#impText').value='';sm(`Đã nhập: ${n} danh sách được thêm/cập nhật.`);
+  if(rec.length)load(rec[0].input);
+});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'+ Thêm link';if(on)$('#url').focus()}
 $('#add').addEventListener('click',()=>showForm($('#f').hidden));
 renderRecent();
