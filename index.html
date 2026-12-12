@@ -140,12 +140,43 @@ html[data-theme=dark] .dlg{background:#262626;border-color:#777}
 html[data-theme=dark] .dh{background:#111}
 html[data-theme=dark] #msg.err{color:#ff8a80}
 html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
+
+/* ---- Thanh điều khiển nổi + phóng to giả lập ---- */
+#vrot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:center}
+#ctl{position:absolute;inset:0;z-index:3}
+#ctl.idle{cursor:none}
+#cpanel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(560px,calc(100% - 12px));background:rgba(0,0,0,.8);border:1px solid #555;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
+#ctl.show #cpanel{opacity:1;pointer-events:auto}
+#seekRow{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font:12px/1 "Segoe UI",Tahoma,sans-serif}
+#seek{flex:1;min-height:26px;padding:0;border:0;background:none;accent-color:#fff;width:auto}
+#icons{display:flex;justify-content:center}
+#icons button{flex:1 1 0;max-width:54px;height:44px;min-height:44px;background:none;border:0;color:#fff;display:grid;place-items:center;padding:0}
+#icons button:hover{background:rgba(255,255,255,.14)}
+#icons button.x{background:#c42b1c}
+#icons svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
+#icons svg text{font:700 7px "Segoe UI",sans-serif;fill:currentColor;stroke:none}
+#pop{position:absolute;bottom:100%;right:-1px;margin-bottom:4px;background:#111;border:1px solid #555;min-width:150px;display:grid;font-size:14px}
+#pop b{padding:8px 12px 4px;font-size:12px;color:#aaa;font-weight:600}
+#pop button{background:none;border:0;color:#fff;text-align:left;min-height:38px;padding:0 12px}
+#pop button:hover{background:#333}
+#pop button.on{background:#fff;color:#000}
+#pop input[type=range]{margin:6px 12px 12px;width:auto;min-height:26px;padding:0;border:0;background:none;accent-color:#fff}
+#player.fs{position:fixed;inset:0;z-index:100;display:block}
+#player.fs #bar{display:none}
+#player.fs .vid{position:absolute;max-height:none}
+@media (max-width:420px){#icons button{height:40px;min-height:40px}#icons svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="player">
-  <div class="vid"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div></div>
+  <div class="vid"><div id="vrot"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+    <div id="ctl" hidden><div id="cpanel">
+      <div id="pop" hidden></div>
+      <div id="seekRow"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Tua video"><span id="tDur">0:00</span></div>
+      <div id="icons"></div>
+    </div></div>
+  </div></div>
   <div id="bar">
     <button id="prev" aria-label="Tập trước">◀</button>
     <div class="now" id="now"></div>
@@ -322,7 +353,7 @@ function play(k){
   const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
   playVideo(v.id,st,start);
   $('#now').textContent=`#${k+1} · ${v.title}`;
-  $('#player').classList.add('on');applyRatio();
+  $('#player').classList.add('on');applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';
   if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
@@ -356,7 +387,7 @@ $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').v
 $('#q').addEventListener('input',render);
 $('#next').addEventListener('click',()=>play(cur+1));
 $('#prev').addEventListener('click',()=>play(cur-1));
-$('#close').addEventListener('click',()=>{$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
+$('#close').addEventListener('click',()=>{if(isFs)setFs(false);$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
 $('#clearSeen').addEventListener('click',()=>{for(const v of videos)delete seen[v.id];ls.set('dm_seen',seen);render()});
 $('#auto').checked=ls.get('dm_auto',true);
 $('#auto').addEventListener('change',()=>ls.set('dm_auto',$('#auto').checked));
@@ -401,6 +432,7 @@ function onEnd(){
   if($('#auto').checked)play(cur+1);
 }
 function useIframe(id,startQ){
+  $('#ctl').hidden=true;
   $('#dmbox').hidden=true;$('#frame').hidden=false;
   $('#frame').src=`https://geo.dailymotion.com/player/${PLAYER}.html?video=${id}${startQ}`;
 }
@@ -412,11 +444,19 @@ async function playVideo(id,st,startQ){
     if(!dmp){
       dmp=await sdk.createPlayer('dmbox',{video:id,params:st?{startTime:st}:{}});
       applyRatio();
-      const E=sdk.events;
-      dmp.on(E.VIDEO_TIMECHANGE,s=>saveTime(s.videoTime));
-      dmp.on(E.VIDEO_PAUSE,s=>{lastSave=0;saveTime(s.videoTime)});
-      dmp.on(E.VIDEO_END,onEnd);
+      const E=sdk.events, on=(ev,fn)=>{if(ev)dmp.on(ev,fn)};
+      on(E.VIDEO_TIMECHANGE,s=>{saveTime(s.videoTime);onTime(s)});
+      on(E.VIDEO_DURATIONCHANGE,onTime);
+      on(E.VIDEO_PLAY,()=>{playing=true;setIcons()});
+      on(E.VIDEO_PLAYING,()=>{playing=true;setIcons()});
+      on(E.VIDEO_PAUSE,s=>{playing=false;setIcons();lastSave=0;saveTime(s.videoTime)});
+      on(E.VIDEO_END,()=>{playing=false;setIcons();onEnd()});
+      on(E.VIDEO_START,applyQuality);
+      on(E.VIDEO_QUALITIESREADY,applyQuality);
+      on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;setIcons()});
+      $('#ctl').hidden=false;
     }else{
+      $('#ctl').hidden=false;
       await dmp.loadContent(st?{video:id,startTime:st}:{video:id});
     }
   }catch(e){console.warn('SDK lỗi, dùng iframe',e);sdk=null;dmp=null;useIframe(id,startQ)}
@@ -541,15 +581,26 @@ function openDlg(id){lastFocus=document.activeElement;$('#ov').hidden=false;for(
 function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
 // ---- Tỉ lệ ngang: luôn đủ chiều ngang, đổi chiều cao khung để không cắt hình và không có dải đen ----
 const ratioKey=()=>'dm_ratio_'+(src?src.key:'');
-function applyRatio(){
-  const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid');
+let rot=0, isFs=false;
+function applyRatio(){layout()}
+function layout(){
+  const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid'), vr=$('#vrot'), w=$('#vwrap');
   $('#rReset').textContent=Math.round(f*100)+'%';
-  // giữ nguyên chiều ngang, chỉ đổi chiều cao khung: >100% thấp lại, <100% cao lên
-  const w=$('#vwrap');
+  // giữ nguyên chiều ngang, đổi chiều cao: >100% thấp lại, <100% cao lên
   w.style.height=(f*100)+'%';w.style.transform=f===1?'':`scaleY(${1/f})`;
-  box.style.aspectRatio=`${16*f}/9`;
-  box.style.maxHeight=f<1?'80vh':'';
+  const r90=rot%180!==0, ar=r90?9/(16*f):16*f/9;
+  if(isFs){
+    const W=innerWidth,H=innerHeight,bw=Math.min(W,H*ar),bh=bw/ar;
+    Object.assign(box.style,{aspectRatio:'auto',width:bw+'px',height:bh+'px',left:(W-bw)/2+'px',top:(H-bh)/2+'px',maxHeight:'none'});
+  }else{
+    Object.assign(box.style,{aspectRatio:String(ar),width:'',height:'',left:'',top:'',maxHeight:ar<16/9?'80vh':''});
+  }
+  const bw=box.clientWidth,bh=box.clientHeight;
+  if(r90)Object.assign(vr.style,{width:bh+'px',height:bw+'px',left:(bw-bh)/2+'px',top:(bh-bw)/2+'px'});
+  else Object.assign(vr.style,{width:'100%',height:'100%',left:'0',top:'0'});
+  vr.style.transform=rot?`rotate(${rot}deg)`:'';
 }
+window.addEventListener('resize',()=>{if($('#player').classList.contains('on'))layout()});
 function setRatio(f){
   if(!src)return;
   f=Math.round(Math.min(1.6,Math.max(0.7,f))*100)/100;
@@ -570,9 +621,111 @@ function setTheme(dark){
 $('#themeBtn').addEventListener('click',()=>{const d=!isDark();ls.set('dm_theme',d?'dark':'light');setTheme(d)});
 setTheme(isDark());
 function syncUI(){$('#syncBtn').hidden=!SYNC_API}
+// ---- Thanh điều khiển nổi ----
+const IC={"prev": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 5v14\" stroke-width=\"2.4\"/><path d=\"M19 5 8 12l11 7z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "back": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 6A7 7 0 1 1 5.4 10.6\"/><path d=\"M7.6 6 12.6 2.4v7.2z\" fill=\"currentColor\" stroke=\"none\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "pause": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 5h4v14H6zM14 5h4v14h-4z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "fwd": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 6A7 7 0 1 0 18.6 10.6\"/><path d=\"M16.4 6 11.4 2.4v7.2z\" fill=\"currentColor\" stroke=\"none\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "next": "<svg viewBox=\"0 0 24 24\"><path d=\"M18 5v14\" stroke-width=\"2.4\"/><path d=\"M5 5l11 7-11 7z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "rot": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"12\" width=\"9\" height=\"9\"/><path d=\"M7 7.5A10 10 0 0 1 18 9.5\"/><path d=\"M14.5 10.8h7l-3.5 4.4z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "vol": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9h4l5-4v14l-5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11\"/></svg>", "q": "<svg viewBox=\"0 0 24 24\"><rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\"/><text x=\"12\" y=\"15\" text-anchor=\"middle\" style=\"font-size:7.5px\">HD</text></svg>", "fs": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg>", "fsx": "<svg viewBox=\"0 0 24 24\"><path d=\"M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\"><path d=\"M7 4.5v15L19.5 12z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "mute": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9h4l5-4v14l-5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15.5 9.5l5 5M20.5 9.5l-5 5\"/></svg>"};
+const ORDER=['prev','back','play','fwd','next','rot','vol','q','fs','x'];
+const TIP={prev:'Tập trước',back:'Lùi 10 giây',play:'Phát / Dừng',fwd:'Tới 10 giây',next:'Tập sau',rot:'Xoay 90°',vol:'Âm lượng',q:'Chất lượng',fs:'Phóng to',x:'Thoát phóng to'};
+$('#icons').innerHTML=ORDER.map(k=>`<button type="button" data-a="${k}" class="${k==='x'?'x':''}" title="${TIP[k]}" aria-label="${TIP[k]}">${IC[k==='play'?'pause':k]}</button>`).join('');
+let playing=false, seeking=false, hideT=0, lastTouch=0, muted=false, vol=1;
+const ctl=$('#ctl');
+function setIcons(){
+  const pb=$('#icons [data-a=play]');pb.innerHTML=playing?IC.pause:IC.play;
+  const fb=$('#icons [data-a=fs]');fb.innerHTML=isFs?IC.fsx:IC.fs;fb.title=fb.ariaLabel=isFs?'Thu nhỏ':'Phóng to';
+  $('#icons [data-a=x]').hidden=!isFs;
+  $('#icons [data-a=vol]').innerHTML=muted?IC.mute:IC.vol;
+}
+function showCtl(){ctl.classList.add('show');ctl.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(hideCtl,2800)}
+function hideCtl(){
+  if(!$('#pop').hidden||seeking||$('#cpanel').matches(':hover')){clearTimeout(hideT);hideT=setTimeout(hideCtl,2800);return}
+  ctl.classList.remove('show');ctl.classList.add('idle');
+}
+function closePop(){$('#pop').hidden=true;$('#pop').innerHTML=''}
+ctl.addEventListener('mousemove',()=>{if(Date.now()-lastTouch>800)showCtl()});
+ctl.addEventListener('mouseleave',()=>{if(Date.now()-lastTouch>800){clearTimeout(hideT);hideT=setTimeout(hideCtl,600)}});
+ctl.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse')return;
+  lastTouch=Date.now();
+  if(e.target.closest('#cpanel')){showCtl();return}
+  if(ctl.classList.contains('show')){closePop();ctl.classList.remove('show')}else showCtl();
+});
+ctl.addEventListener('click',e=>{
+  if(Date.now()-lastTouch<800||e.target.closest('#cpanel'))return;
+  if(!$('#pop').hidden){closePop();return}
+  act('play');
+});
+ctl.addEventListener('dblclick',e=>{if(!e.target.closest('#cpanel')&&Date.now()-lastTouch>800)act('fs')});
+const fmtT=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function onTime(st){
+  if(seeking)return;
+  const d=st.videoDuration||0,t=st.videoTime||0;
+  if(d){$('#seek').max=Math.floor(d);$('#tDur').textContent=fmtT(d)}
+  $('#seek').value=Math.floor(t);$('#tCur').textContent=fmtT(t);
+}
+$('#seek').addEventListener('input',()=>{seeking=true;$('#tCur').textContent=fmtT(+$('#seek').value);showCtl()});
+$('#seek').addEventListener('change',()=>{if(dmp)dmp.seek(+$('#seek').value);seeking=false});
+async function seekBy(dt){if(!dmp)return;const st=await dmp.getState();dmp.seek(Math.max(0,(st.videoTime||0)+dt));}
+function setFs(on){
+  isFs=on;$('#player').classList.toggle('fs',on);document.body.style.overflow=on?'hidden':'';
+  setIcons();layout();
+}
+async function openPop(kind){
+  const p=$('#pop');
+  if(!p.hidden&&p.dataset.k===kind){closePop();return}
+  p.dataset.k=kind;p.hidden=false;
+  if(kind==='vol'){
+    p.innerHTML=`<b>Âm lượng</b><button type="button" data-m>${muted?'Bật tiếng':'Tắt tiếng'}</button><input type="range" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Âm lượng">`;
+    p.querySelector('[data-m]').onclick=()=>{muted=!muted;try{dmp.setMute(muted)}catch{}setIcons();closePop()};
+    p.querySelector('input').oninput=e=>{vol=e.target.value/100;try{dmp.setVolume(vol);if(muted&&vol>0){muted=false;dmp.setMute(false)}}catch{}setIcons()};
+  }else{
+    let list=[],curQ='auto';
+    try{const st=await dmp.getState();list=(st.videoQualitiesList||[]).filter(q=>q!=='auto');curQ=String(st.videoQuality||'auto')}catch{}
+    const saved=ls.get('dm_quality','auto');
+    const opts=['auto',...list.map(String).sort((a,b)=>parseInt(b)-parseInt(a))];
+    p.innerHTML='<b>Chất lượng</b>'+opts.map(q=>`<button type="button" data-q="${esc(q)}" class="${q===saved?'on':''}">${q==='auto'?'Tự động':esc(q)+'p'}</button>`).join('')+(list.length?'':'<b>Video chưa báo các mức chất lượng</b>');
+    p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;ls.set('dm_quality',q);try{dmp.setQuality(q)}catch{}closePop()});
+  }
+}
+async function applyQuality(){
+  const want=ls.get('dm_quality','auto');if(!dmp||want==='auto')return;
+  try{
+    const st=await dmp.getState();const list=(st.videoQualitiesList||[]).filter(q=>q!=='auto').map(String);
+    if(!list.length)return;
+    const ok=list.includes(want)?want:list.filter(q=>parseInt(q)<=parseInt(want)).sort((a,b)=>parseInt(b)-parseInt(a))[0];
+    if(ok&&String(st.videoQuality)!==ok)dmp.setQuality(ok);
+  }catch{}
+}
+function act(a){
+  showCtl();
+  if(a==='play'){if(!dmp)return;playing?dmp.pause():dmp.play();}
+  else if(a==='back')seekBy(-10);
+  else if(a==='fwd')seekBy(10);
+  else if(a==='prev')play(cur-1);
+  else if(a==='next')play(cur+1);
+  else if(a==='rot'){rot=(rot+90)%360;layout()}
+  else if(a==='vol'||a==='q')openPop(a);
+  else if(a==='fs')setFs(!isFs);
+  else if(a==='x')setFs(false);
+}
+$('#icons').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)});
+document.addEventListener('keydown',e=>{
+  if(!$('#player').classList.contains('on')||!$('#ov').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.id!=='seek')return;
+  const k=e.key;
+  if(k===' '){e.preventDefault();act('play')}
+  else if(k==='ArrowLeft'){e.preventDefault();act('back')}
+  else if(k==='ArrowRight'){e.preventDefault();act('fwd')}
+  else if(k==='f'||k==='F')act('fs');
+  else if(k==='Escape'&&isFs)setFs(false);
+});
+setIcons();
 function showForm(on){if(on)openDlg('dAdd');else if(!$('#ov').hidden&&!$('#dAdd').hidden)closeDlg()}
 $('#add').addEventListener('click',()=>openDlg('dAdd'));
-$('#syncBtn').addEventListener('click',()=>openDlg('dSync'));
+$('#syncBtn').addEventListener('click',async()=>{
+  openDlg('dSync');
+  if(!SYNC_API||!syncKey())return;
+  $('#qMsg').textContent='Đang đồng bộ…';
+  await pull(true);await push();
+  $('#qMsg').textContent='Đã đồng bộ, lấy theo dữ liệu được lưu gần nhất.';
+});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('.x'))closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeDlg()});
 renderRecent();
