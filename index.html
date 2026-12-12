@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Dailymotion</title>
 <meta name="theme-color" content="#111318">
 <link rel="manifest" href="manifest.json">
@@ -14,7 +14,7 @@
 :root{--bg:#111318;--panel:#1b1e25;--line:#2a2e38;--ink:#eef0f4;--mute:#9aa1ad;--acc:#2b7bff;--ok:#3ccf8e}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{touch-action:manipulation;-webkit-text-size-adjust:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:10px;background:var(--panel);padding:0 14px;cursor:pointer}
 button.pri{background:var(--acc);color:#fff;font-weight:600}
@@ -27,7 +27,8 @@ h1{font-size:20px;margin:4px 0 12px}
 .mute{color:var(--mute);font-size:14px}
 #player{position:sticky;top:0;z-index:5;background:#000;display:none}
 #player.on{display:block}
-#player .vid{aspect-ratio:16/9;width:100%;max-height:60vh}
+#player .vid{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;max-height:55vh;max-height:55dvh}
+#dmbox,#frame{position:absolute!important;inset:0}
 #player iframe,#dmbox,#dmbox>*{width:100%;height:100%;border:0;display:block}
 #bar{display:flex;gap:6px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
 #bar .now{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -52,7 +53,7 @@ h1{font-size:20px;margin:4px 0 12px}
 .saved summary b,.saved summary small{display:block}.saved summary small{color:var(--mute);font-size:13px}
 .top{display:flex;align-items:center;gap:8px}.top h1{flex:1}.top button{min-height:40px;font-size:14px}
 #sync{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
-#sync textarea{width:100%;min-height:90px;font:13px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+#sync textarea{width:100%;min-height:90px;font:16px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .saved .menu{display:grid;gap:6px;padding:0 8px 8px}
 .card{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
 .card.act{border-color:var(--acc)}
@@ -277,17 +278,25 @@ window.addEventListener('message',e=>{
 });
 
 function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_'))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
-const b64e=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
-const b64d=t=>new TextDecoder().decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)));
+const toB64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const fromB64=t=>{t=t.replace(/[^A-Za-z0-9+/_\-]/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
+async function encode(obj){const u=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){try{return 'DMV2:'+toB64(await pipe(u,CompressionStream))}catch{}}
+  return 'DMV1:'+toB64(u)}
+async function decode(text){const m=text.match(/DMV([12])\s*:\s*([\s\S]+)/i);if(!m)throw 'Không thấy đoạn bắt đầu bằng DMV1: hoặc DMV2:';
+  let u=fromB64(m[2]);if(m[1]==='2'){if(!window.DecompressionStream)throw 'Trình duyệt này quá cũ để đọc mã DMV2';u=await pipe(u,DecompressionStream)}
+  return JSON.parse(new TextDecoder().decode(u))}
 function sm(t){$('#syncMsg').textContent=t}
 $('#syncBtn').addEventListener('click',()=>{$('#sync').hidden=!$('#sync').hidden;sm('')});
 $('#exp').addEventListener('click',async()=>{
-  const code='DMV1:'+b64e(JSON.stringify(collect()));
-  try{await navigator.clipboard.writeText(code);sm('Đã sao chép. Dán vào Zalo/email để gửi sang máy kia.')}
+  const code=await encode(collect());
+  try{await navigator.clipboard.writeText(code);sm(`Đã sao chép mã (${code.length} ký tự). Dán vào Zalo/email để gửi sang máy kia.`)}
   catch{$('#impText').value=code;$('#impText').select();sm('Không tự sao chép được — hãy chép đoạn mã đang được chọn trong ô.')}
 });
-$('#imp').addEventListener('click',()=>{
-  let d;try{const t=$('#impText').value.trim();if(!t.startsWith('DMV1:'))throw 0;d=JSON.parse(b64d(t.slice(5)))}catch{sm('Mã không hợp lệ. Kiểm tra đã dán đủ đoạn bắt đầu bằng DMV1:');return}
+$('#imp').addEventListener('click',async()=>{
+  let d;const t=$('#impText').value;
+  try{d=await decode(t)}catch(e){sm(typeof e==='string'?e:`Mã bị thiếu hoặc bị cắt (${t.trim().length} ký tự). Hãy sao chép lại toàn bộ, hoặc gửi qua email/ghi chú thay vì Zalo.`);return}
   const rec=ls.get('dm_recent',[]);let n=0;
   for(const r of d.dm_recent||[]){
     const i=rec.findIndex(x=>x.key===r.key), e=rec[i];
@@ -339,6 +348,11 @@ async function playVideo(id,st,startQ){
     }
   }catch(e){console.warn('SDK lỗi, dùng iframe',e);sdk=null;dmp=null;useIframe(id,startQ)}
 }
+// iPad/iPhone: sau khi thoát toàn màn hình, trả trình phát về đúng khung
+function fixPlayer(){setTimeout(()=>{for(const e of document.querySelectorAll('#dmbox *')){if(e.style.position==='fixed'){e.style.position='';e.style.width='';e.style.height='';e.style.top='';e.style.left=''}}window.scrollBy(0,1);window.scrollBy(0,-1)},400)}
+['fullscreenchange','webkitfullscreenchange','orientationchange'].forEach(ev=>document.addEventListener(ev,fixPlayer));
+window.addEventListener('resize',fixPlayer);
+document.addEventListener('webkitendfullscreen',fixPlayer,true);
 function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'Thêm link';if(on)$('#url').focus()}
 $('#add').addEventListener('click',()=>showForm($('#f').hidden));
 renderRecent();
