@@ -147,8 +147,9 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #ctl{position:absolute;inset:0;z-index:3}
 #ctl.idle{cursor:none}
 #ctl.pass{pointer-events:none}
-#ctl.pass #cpanel{pointer-events:auto}
-#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#000;border:1px solid #000;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:2}
+#ctl.pass #cpanel{display:none}
+#tip{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:max-content;display:flex;align-items:center;gap:10px;background:#fff;color:#000;border:1px solid #000;padding:4px 4px 4px 12px;font-size:13px;font-weight:600;max-width:calc(100% - 16px);pointer-events:auto;z-index:2}
+#tip #passDone{min-height:34px;padding:0 14px;background:#000;color:#fff;border:0;flex:none}
 #cpanel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(560px,calc(100% - 12px));background:rgba(0,0,0,.8);border:1px solid #555;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
 #ctl.show #cpanel{opacity:1;pointer-events:auto}
 #seekRow{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font:12px/1 "Segoe UI",Tahoma,sans-serif}
@@ -185,7 +186,7 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 <body>
 <div id="player">
   <div class="vid"><div id="vrot"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div id="ctl" hidden><div id="tip" hidden></div><div id="cpanel">
+    <div id="ctl" hidden><div id="tip" hidden><span id="tipTxt"></span><button type="button" id="passDone">Xong</button></div><div id="cpanel">
       <div id="pop" hidden></div>
       <div id="seekRow"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Tua video"><span id="tDur">0:00</span></div>
       <div id="icons"></div>
@@ -467,10 +468,9 @@ async function playVideo(id,st,startQ){
       on(E.VIDEO_END,()=>{playing=false;setIcons();onEnd()});
       on(E.VIDEO_START,applyQuality);
       on(E.VIDEO_QUALITIESREADY,applyQuality);
-      on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;if(!muted){endPass();ls.set('dm_sound',true)}setIcons()});
+      on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;if(!muted){gotUnmute=true;if(ctl.classList.contains('pass'))setTimeout(endPass,1500);ls.set('dm_sound',true)}setIcons()});
       on(E.VIDEO_START,autoSound);
       $('#ctl').hidden=false;
-      isMuted().then(m=>{muted=m;setIcons()});
     }else{
       $('#ctl').hidden=false;
       await dmp.loadContent(st?{video:id,startTime:st}:{video:id});
@@ -655,24 +655,23 @@ function hideCtl(){
   ctl.classList.remove('show');ctl.classList.add('idle');
 }
 function closePop(){$('#pop').hidden=true;$('#pop').innerHTML=''}
-// ---- Bật tiếng: thử bằng lệnh, nếu bị chặn thì nhường cho người xem chạm thẳng vào video ----
-let passT=0;
-async function isMuted(){try{const st=await dmp.getState();return !!st.playerIsMuted||st.playerVolume===0}catch{return muted}}
+// ---- Bật tiếng / dùng nút gốc: nhường lớp phủ cho trình phát Dailymotion ----
+let passT=0, gotUnmute=false;
 function endPass(){clearTimeout(passT);ctl.classList.remove('pass');$('#tip').hidden=true}
+function startPass(text){
+  closePop();ctl.classList.remove('show');ctl.classList.add('pass');
+  $('#tipTxt').textContent=text;$('#tip').hidden=false;
+  clearTimeout(passT);passT=setTimeout(endPass,30000);
+}
+$('#passDone').addEventListener('click',e=>{e.stopPropagation();endPass();showCtl()});
 async function unmute(){
   if(!dmp)return;
-  ls.set('dm_sound',true);
+  ls.set('dm_sound',true);gotUnmute=false;
   try{dmp.setMute(false);if(vol<0.05){vol=1;dmp.setVolume(1)}}catch{}
-  await new Promise(r=>setTimeout(r,500));
-  if(!(await isMuted())){muted=false;setIcons();return}
-  ctl.classList.add('pass');ctl.classList.remove('show');
-  const t=$('#tip');t.textContent='Chạm vào video một lần để bật tiếng';t.hidden=false;
-  clearTimeout(passT);passT=setTimeout(endPass,12000);
+  await new Promise(r=>setTimeout(r,700));
+  if(gotUnmute){muted=false;setIcons();return}
+  startPass('Chạm vào nút loa của Dailymotion để bật tiếng');
 }
-window.addEventListener('blur',()=>{
-  if(!ctl.classList.contains('pass'))return;
-  setTimeout(async()=>{if(!(await isMuted())){muted=false;setIcons();endPass();try{window.focus()}catch{}}},700);
-});
 async function autoSound(){if(dmp&&ls.get('dm_sound',false)){try{dmp.setMute(false)}catch{}}}
 ctl.addEventListener('mousemove',()=>{if(Date.now()-lastTouch>800)showCtl()});
 ctl.addEventListener('mouseleave',()=>{if(Date.now()-lastTouch>800){clearTimeout(hideT);hideT=setTimeout(hideCtl,600)}});
@@ -710,8 +709,10 @@ async function openPop(kind){
   if(!p.hidden&&p.dataset.k===kind){closePop();return}
   p.dataset.k=kind;p.hidden=false;
   if(kind==='vol'){
-    p.innerHTML=`<b>Âm lượng</b><button type="button" data-m>${muted?'Bật tiếng':'Tắt tiếng'}</button><input type="range" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Âm lượng">`;
-    p.querySelector('[data-m]').onclick=()=>{closePop();if(muted)unmute();else{muted=true;ls.set('dm_sound',false);try{dmp.setMute(true)}catch{}setIcons()}};
+    p.innerHTML=`<b>Âm lượng</b><button type="button" data-u>Bật tiếng</button><button type="button" data-m>Tắt tiếng</button><input type="range" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Âm lượng"><button type="button" data-g>Dùng nút gốc của Dailymotion</button>`;
+    p.querySelector('[data-u]').onclick=()=>{closePop();unmute()};
+    p.querySelector('[data-m]').onclick=()=>{closePop();muted=true;ls.set('dm_sound',false);try{dmp.setMute(true)}catch{}setIcons()};
+    p.querySelector('[data-g]').onclick=()=>startPass('Đang dùng nút gốc của Dailymotion');
     p.querySelector('input').oninput=e=>{vol=e.target.value/100;try{dmp.setVolume(vol)}catch{}};
     p.querySelector('input').onchange=()=>{if(muted&&vol>0)unmute()};
   }else{
@@ -740,7 +741,6 @@ function act(a){
   else if(a==='prev')play(cur-1);
   else if(a==='next')play(cur+1);
   else if(a==='rot'){rot=rot?0:90;layout()}
-  else if(a==='vol'&&muted){closePop();unmute()}
   else if(a==='vol'||a==='q')openPop(a);
   else if(a==='fs')setFs(!isFs);
   else if(a==='x')setFs(false);
