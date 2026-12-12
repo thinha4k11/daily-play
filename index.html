@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Dailymotion</title>
 <meta name="theme-color" content="#d6d6d6">
+<script>try{const t=localStorage.getItem('dm_theme');const d=t?JSON.parse(t)==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#2b2b2b'}}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -108,9 +109,39 @@ h1{font-weight:600;font-size:18px}
 #qCode{font:700 34px/1 Consolas,monospace;letter-spacing:6px;text-align:center;background:#fff;border:1px solid #888;padding:12px}
 #qIn{font-size:20px;letter-spacing:4px;flex:1 1 120px}
 button:focus:not(:focus-visible){outline:0}
+.ratio{display:flex;flex:none}.ratio button{min-width:36px;padding:0 6px;font-size:14px}.ratio button+button{border-left:0}
+#rReset{min-width:52px}
+#dmbox,#frame{transition:transform .15s}
 #msg.err{color:#b00000}
 input[type=checkbox]{accent-color:#000}
 #resume{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
+/* ---- Giao diện tối (phẳng, xám-đen) ---- */
+html[data-theme=dark]{color-scheme:dark;--bg:#1b1b1b;--panel:#262626;--line:#4a4a4a;--ink:#e8e8e8;--mute:#a0a0a0;--btn:#333;--btnh:#3e3e3e;--sel:#e8e8e8}
+html[data-theme=dark] button{border-color:#555;color:#e8e8e8}
+html[data-theme=dark] button.pri,html[data-theme=dark] #bar button.pri{background:#e8e8e8;border-color:#e8e8e8;color:#000}
+html[data-theme=dark] button.pri:hover{background:#fff}
+html[data-theme=dark] input,html[data-theme=dark] select{background:#262626;border-color:#5a5a5a;color:#e8e8e8}
+html[data-theme=dark] button:focus-visible,html[data-theme=dark] input:focus-visible,html[data-theme=dark] select:focus-visible{outline-color:#fff}
+html[data-theme=dark] #bar{background:#2b2b2b;border-bottom-color:#444}
+html[data-theme=dark] .saved details,html[data-theme=dark] .card,html[data-theme=dark] #list{background:#222}
+html[data-theme=dark] .card.act{border-color:#bbb;background:#2c2c2c}
+html[data-theme=dark] #list li{border-bottom-color:#333}
+html[data-theme=dark] #list li:hover{background:#2c2c2c}
+html[data-theme=dark] #list .n{color:#e8e8e8}
+html[data-theme=dark] #list .meta{color:#999}
+html[data-theme=dark] #list .tag{background:#2e2e2e;border-color:#666;color:#ccc}
+html[data-theme=dark] #list .th i{background:#e8e8e8}
+html[data-theme=dark] #list li.done{background:#1e1e1e}
+html[data-theme=dark] #list li.done .tt{color:#808080}
+html[data-theme=dark] #list li.cur,html[data-theme=dark] #list li.cur .n,html[data-theme=dark] #list li.cur .t,html[data-theme=dark] #list li.cur .tt,html[data-theme=dark] #list li.cur .meta,html[data-theme=dark] #list li.cur .mute{background:transparent;color:#000}
+html[data-theme=dark] #list li.cur{background:#e8e8e8}
+html[data-theme=dark] #list li.cur .tag{background:#ccc;color:#000;border-color:#888}
+html[data-theme=dark] #list li.cur .th i{background:#000}
+html[data-theme=dark] .dlg{background:#262626;border-color:#777}
+html[data-theme=dark] .dh{background:#111}
+html[data-theme=dark] #qCode{background:#1b1b1b;border-color:#555}
+html[data-theme=dark] #msg.err{color:#ff8a80}
+html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -120,13 +151,14 @@ input[type=checkbox]{accent-color:#000}
   <div id="bar">
     <button id="prev" aria-label="Tập trước">◀</button>
     <div class="now" id="now"></div>
+    <span class="ratio"><button id="rMinus" type="button" aria-label="Thu hẹp chiều ngang">−</button><button id="rReset" type="button" title="Bấm để về mặc định" aria-label="Tỉ lệ ngang, bấm để về mặc định">100%</button><button id="rPlus" type="button" aria-label="Kéo giãn chiều ngang">+</button></span>
     <button id="next" class="pri" aria-label="Tập tiếp">Tập tiếp ▶</button>
     <button id="close" aria-label="Đóng trình phát">✕</button>
   </div>
 </div>
 
 <div class="wrap">
-  <div class="top"><h1>Dailymotion</h1><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
+  <div class="top"><h1>Dailymotion</h1><button id="themeBtn" type="button"></button><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
   <div id="ov" hidden>
     <div class="dlg" id="dSync" role="dialog" aria-modal="true" aria-labelledby="tSync" hidden>
       <div class="dh"><b id="tSync">Đồng bộ sang máy khác</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
@@ -169,6 +201,7 @@ input[type=checkbox]{accent-color:#000}
     </div>
     <div class="mute" id="count" style="margin-top:8px"></div>
     <ul id="list"></ul>
+    <p class="mute" id="foot" style="margin:-24px 0 32px;text-align:center"><button type="button" id="footSync" style="background:none;border:0;min-height:36px;color:inherit;text-decoration:underline;font-size:13px"></button></p>
   </div>
 </div>
 
@@ -230,7 +263,7 @@ async function load(input){
     $('#sort').value=st||(hasEp?'ep':'rev');
     $('#q').value='';
     msg('');
-    svOpen=false;
+    svOpen=false;applyRatio();
     $('#url').value='';showForm(false);
     $('#main').hidden=false;
     render();renderRecent();
@@ -290,7 +323,7 @@ function play(k){
   const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
   playVideo(v.id,st,start);
   $('#now').textContent=`#${k+1} · ${v.title}`;
-  $('#player').classList.add('on');
+  $('#player').classList.add('on');applyRatio();
   if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
@@ -340,7 +373,7 @@ window.addEventListener('message',e=>{
   if(/video_end|event=end\b|"end"/.test(d)&&$('#auto').checked&&Date.now()-lastEnd>3000){lastEnd=Date.now();play(cur+1)}
 });
 
-function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_')&&!/^dm_(synckey|lastsync|auto)$/.test(k))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
+function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_')&&!/^dm_(synckey|lastsync|auto|theme)$/.test(k))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
 const toB64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const fromB64=t=>{t=t.replace(/[^A-Za-z0-9+/_\-]/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
 const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
@@ -404,7 +437,7 @@ function mergeData(d){
     const i=rec.findIndex(x=>x.key===r.key), e=rec[i];
     if(!e||(r.when||0)>(e.when||0)){
       if(e)rec[i]=r;else rec.push(r);n++;
-      for(const p of ['dm_last_','dm_sort_'])if(d[p+r.key]!==undefined)ls.set(p+r.key,d[p+r.key]);
+      for(const p of ['dm_last_','dm_sort_','dm_ratio_'])if(d[p+r.key]!==undefined)ls.set(p+r.key,d[p+r.key]);
     }
   }
   rec=rec.filter(r=>!(del[r.key]>(r.when||0)));
@@ -437,6 +470,7 @@ function sState(){
   el.textContent=k?`Đang tự đồng bộ${t?' · lần cuối '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}`:'Chưa đồng bộ với máy nào.';
   $('#sOff').hidden=!k;
   $('#qSend').textContent=k?'Thêm máy khác (tạo mã)':'Tạo mã';
+  syncUI();
 }
 function markDirty(soon){
   if(!SYNC_API||!syncKey())return;
@@ -517,14 +551,53 @@ function openDlg(id){lastFocus=document.activeElement;$('#ov').hidden=false;for(
   msg('');$('#qMsg').textContent='';sState();document.body.style.overflow='hidden';
   if(id==='dAdd')setTimeout(()=>$('#url').focus(),30)}
 function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
+// ---- Tỉ lệ ngang: luôn đủ chiều ngang, đổi chiều cao khung để không cắt hình và không có dải đen ----
+const ratioKey=()=>'dm_ratio_'+(src?src.key:'');
+function applyRatio(){
+  const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid');
+  $('#rReset').textContent=Math.round(f*100)+'%';
+  // giữ nguyên chiều ngang, chỉ đổi chiều cao khung: >100% thấp lại, <100% cao lên
+  for(const el of [$('#dmbox'),$('#frame')]){
+    el.style.height=(f*100)+'%';el.style.transformOrigin='top center';el.style.transform=f===1?'':`scaleY(${1/f})`;
+  }
+  box.style.aspectRatio=`${16*f}/9`;
+  box.style.maxHeight=f<1?'80vh':'';
+}
+function setRatio(f){
+  if(!src)return;
+  f=Math.round(Math.min(1.6,Math.max(0.7,f))*100)/100;
+  if(f===1){try{localStorage.removeItem(ratioKey())}catch{}}else ls.set(ratioKey(),f);
+  applyRatio();markDirty();
+}
+$('#rMinus').addEventListener('click',()=>setRatio(ls.get(ratioKey(),1)-0.05));
+$('#rPlus').addEventListener('click',()=>setRatio(ls.get(ratioKey(),1)+0.05));
+$('#rReset').addEventListener('click',()=>setRatio(1));
+// ---- Sáng / tối ----
+function isDark(){return document.documentElement.dataset.theme==='dark'}
+function setTheme(dark){
+  if(dark)document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;
+  $('meta[name=theme-color]').content=dark?'#2b2b2b':'#d6d6d6';
+  $('#themeBtn').textContent=dark?'Sáng':'Tối';
+  $('#themeBtn').setAttribute('aria-label',dark?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối');
+}
+$('#themeBtn').addEventListener('click',()=>{const d=!isDark();ls.set('dm_theme',d?'dark':'light');setTheme(d)});
+setTheme(isDark());
+// Nút Đồng bộ chỉ hiện khi chưa ghép máy; đã ghép thì quản lý ở dòng cuối trang
+function syncUI(){
+  const k=SYNC_API&&syncKey();
+  $('#syncBtn').hidden=!SYNC_API||!!k;
+  $('#foot').hidden=!k;
+  if(k){const t=ls.get('dm_lastsync',0);$('#footSync').textContent='Đang tự đồng bộ'+(t?' · '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')+' · Quản lý'}
+}
+$('#footSync').addEventListener('click',()=>openDlg('dSync'));
 function showForm(on){if(on)openDlg('dAdd');else if(!$('#ov').hidden&&!$('#dAdd').hidden)closeDlg()}
-if(!SYNC_API)$('#syncBtn').hidden=true;
 $('#add').addEventListener('click',()=>openDlg('dAdd'));
 $('#syncBtn').addEventListener('click',()=>openDlg('dSync'));
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('.x'))closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeDlg()});
 renderRecent();
 const rec=ls.get('dm_recent',[]);
+syncUI();
 if(rec.length)load(rec[0].input).then(()=>pull(true));else if(syncKey())pull(true);else showForm(true);
 }
 </script>
