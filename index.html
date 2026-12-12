@@ -75,6 +75,7 @@ label.chk input{width:20px;min-height:20px}
     <button id="prev" aria-label="Tập trước">◀</button>
     <div class="now" id="now"></div>
     <button id="next" class="pri" aria-label="Tập tiếp">Tập tiếp ▶</button>
+    <a id="ext" href="#" target="_blank" rel="noopener" aria-label="Mở trên Dailymotion" title="Mở trên Dailymotion" style="color:var(--mute);font-size:13px;padding:0 6px;text-decoration:none">Mở gốc</a>
     <button id="close" aria-label="Đóng trình phát">✕</button>
   </div>
 </div>
@@ -117,6 +118,7 @@ label.chk input{width:20px;min-height:20px}
 <script>
 {
 const API='https://api.dailymotion.com';
+const PLAYER='xtv3w'; // trình phát mà dailymotion.com đang dùng
 const F='id,title,duration,thumbnail_240_url,created_time';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -219,8 +221,9 @@ function play(k){
   if(k<0||k>=view.length)return;
   cur=k;const v=view[k];
   const times=ls.get('dm_time',{}), t=times[v.id]||0;
-  const start=(t>10&&(!v.duration||t<v.duration-30))?`&start=${Math.floor(t)}`:'';
-  $('#frame').src=`https://www.dailymotion.com/embed/video/${v.id}?autoplay=1&queue-enable=false&queue-autoplay-next=false&api=postMessage${start}`;
+  const start=(t>10&&(!v.duration||t<v.duration-30))?`&startTime=${Math.floor(t)}`:'';
+  $('#frame').src=`https://geo.dailymotion.com/player/${PLAYER}.html?video=${v.id}${start}`;
+  $('#ext').href=`https://www.dailymotion.com/video/${v.id}`;
   $('#now').textContent=`#${k+1} · ${v.title}`;
   $('#player').classList.add('on');
   seen[v.id]=1;ls.set('dm_seen',seen);
