@@ -131,11 +131,13 @@ input[type=checkbox]{accent-color:#000}
     <div class="dlg" id="dSync" role="dialog" aria-modal="true" aria-labelledby="tSync" hidden>
       <div class="dh"><b id="tSync">Đồng bộ sang máy khác</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
       <div class="db">
-        <span class="mute">Máy đang có dữ liệu bấm “Tạo mã”. Máy kia nhập 6 số trong vòng 60 giây.</span>
+        <b id="sState"></b>
+        <span class="mute">Ghép máy một lần: máy đang đồng bộ (hoặc máy có dữ liệu) bấm “Tạo mã”, máy mới nhập 6 số trong vòng 60 giây. Sau đó các máy tự đồng bộ khi mở trang, chuyển tập, tạm dừng hoặc thoát.</span>
         <button id="qSend" class="pri" type="button">Tạo mã</button>
         <div id="qCode" hidden></div>
         <div class="row"><input id="qIn" inputmode="numeric" maxlength="7" placeholder="Nhập 6 số" autocomplete="off"><button id="qGet" type="button">Nhận</button></div>
         <span class="mute" id="qMsg"></span>
+        <button id="sOff" type="button" hidden>Ngắt đồng bộ trên máy này</button>
       </div>
     </div>
     <div class="dlg" id="dAdd" role="dialog" aria-modal="true" aria-labelledby="tAdd" hidden>
@@ -293,7 +295,7 @@ function play(k){
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
   if(e){e.lastNo=k+1;e.lastTitle=v.title;e.sort=$('#sort').value;e.when=Date.now();ls.set('dm_recent',rec)}
-  render();renderRecent();
+  render();renderRecent();markDirty(true);
   const el=document.querySelector(`#list li[data-k="${k}"]`);
   if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
   window.scrollTo({top:0});
@@ -315,7 +317,7 @@ function renderRecent(){
 
 $('#f').addEventListener('submit',e=>{e.preventDefault();load($('#url').value)});
 $('#recent').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const rec=ls.get('dm_recent',[]);
-  if(b.dataset.d!==undefined){const d=b.closest('.card');if(d.dataset.ask){rec.splice(+b.dataset.d,1);ls.set('dm_recent',rec);renderRecent()}else{d.dataset.ask=1;b.textContent='Xoá?';b.style.color='#ff7a7a';setTimeout(()=>{if(d.isConnected){delete d.dataset.ask;b.textContent='✕';b.style.color=''}},3000)}return}
+  if(b.dataset.d!==undefined){const d=b.closest('.card');if(d.dataset.ask){const [gone]=rec.splice(+b.dataset.d,1);ls.set('dm_recent',rec);const del=ls.get('dm_del',{});del[gone.key]=Date.now();ls.set('dm_del',del);markDirty();renderRecent()}else{d.dataset.ask=1;b.textContent='Xoá?';b.style.color='#ff7a7a';setTimeout(()=>{if(d.isConnected){delete d.dataset.ask;b.textContent='✕';b.style.color=''}},3000)}return}
   const r=rec[+b.dataset.i];if(r){svOpen=false;load(r.input).then(()=>{if(r.lastNo)$('#resume').scrollIntoView({block:'center'})})}});
 $('#list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)play(+li.dataset.k)});
 $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').value);cur=-1;render()});
@@ -338,7 +340,7 @@ window.addEventListener('message',e=>{
   if(/video_end|event=end\b|"end"/.test(d)&&$('#auto').checked&&Date.now()-lastEnd>3000){lastEnd=Date.now();play(cur+1)}
 });
 
-function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_'))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
+function collect(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('dm_')&&!/^dm_(synckey|lastsync|auto)$/.test(k))o[k]=JSON.parse(localStorage.getItem(k))}}catch{}return o}
 const toB64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const fromB64=t=>{t=t.replace(/[^A-Za-z0-9+/_\-]/g,'').replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
 const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('gzip'))).arrayBuffer());
@@ -359,10 +361,11 @@ const sdkReady=new Promise(ok=>{
 function saveTime(sec){
   if(cur<0||!view[cur]||!(sec>0))return;
   const now=Date.now();if(now-lastSave<4000)return;lastSave=now;
-  const times=ls.get('dm_time',{});times[view[cur].id]=sec;ls.set('dm_time',times);
+  const id=view[cur].id, times=ls.get('dm_time',{}), tts=ls.get('dm_tts',{});
+  times[id]=sec;tts[id]=now;ls.set('dm_time',times);ls.set('dm_tts',tts);markDirty();
 }
 function onEnd(){
-  if(cur>=0&&view[cur]){seen[view[cur].id]=2;ls.set('dm_seen',seen);const times=ls.get('dm_time',{});delete times[view[cur].id];ls.set('dm_time',times)}
+  if(cur>=0&&view[cur]){const id=view[cur].id;seen[id]=2;ls.set('dm_seen',seen);const times=ls.get('dm_time',{}),tts=ls.get('dm_tts',{});delete times[id];tts[id]=Date.now();ls.set('dm_time',times);ls.set('dm_tts',tts);markDirty()}
   if($('#auto').checked)play(cur+1);
 }
 function useIframe(id,startQ){
@@ -391,8 +394,12 @@ function fixPlayer(){setTimeout(()=>{for(const e of document.querySelectorAll('#
 window.addEventListener('resize',fixPlayer);
 document.addEventListener('webkitendfullscreen',fixPlayer,true);
 // ---- Đồng bộ nhanh qua Cloudflare Worker ----
-async function mergeImport(d){
-  const rec=ls.get('dm_recent',[]);let n=0;
+// ---- Hợp nhất dữ liệu từ máy khác ----
+function mergeData(d){
+  let n=0;
+  const del=ls.get('dm_del',{});
+  for(const [k,t] of Object.entries(d.dm_del||{}))if(!(del[k]>=t))del[k]=t;
+  let rec=ls.get('dm_recent',[]);
   for(const r of d.dm_recent||[]){
     const i=rec.findIndex(x=>x.key===r.key), e=rec[i];
     if(!e||(r.when||0)>(e.when||0)){
@@ -400,41 +407,114 @@ async function mergeImport(d){
       for(const p of ['dm_last_','dm_sort_'])if(d[p+r.key]!==undefined)ls.set(p+r.key,d[p+r.key]);
     }
   }
-  rec.sort((a,b)=>(b.when||0)-(a.when||0));ls.set('dm_recent',rec);
-  seen={...seen,...(d.dm_seen||{})};ls.set('dm_seen',seen);
-  ls.set('dm_time',{...ls.get('dm_time',{}),...(d.dm_time||{})});
-  if(rec.length)load(rec[0].input);
+  rec=rec.filter(r=>!(del[r.key]>(r.when||0)));
+  rec.sort((a,b)=>(b.when||0)-(a.when||0));
+  ls.set('dm_recent',rec);ls.set('dm_del',del);
+  for(const [id,v] of Object.entries(d.dm_seen||{}))if(!(seen[id]>=v))seen[id]=v;
+  ls.set('dm_seen',seen);
+  const times=ls.get('dm_time',{}), tts=ls.get('dm_tts',{}), rt=d.dm_time||{}, rts=d.dm_tts||{};
+  const ids=new Set([...Object.keys(rt),...Object.keys(rts)]);
+  for(const id of ids){
+    if((rts[id]||0)>(tts[id]||0)){if(rt[id]!==undefined)times[id]=rt[id];else delete times[id];tts[id]=rts[id]}
+    else if(!(id in times)&&rt[id]!==undefined&&!(id in tts))times[id]=rt[id];
+  }
+  ls.set('dm_time',times);ls.set('dm_tts',tts);
   return n;
 }
+function refreshView(){
+  const rec=ls.get('dm_recent',[]);
+  if(src&&rec.some(r=>r.key===src.key)){render();renderRecent()}
+  else if(rec.length)load(rec[0].input);
+  else renderRecent();
+}
+// ---- Đồng bộ tự động qua Cloudflare ----
+const syncKey=()=>ls.get('dm_synckey',null);
+let dirty=false, pushT=0, lastPull=0, pulling=null;
+const encodeNow=o=>'DMV1:'+toB64(new TextEncoder().encode(JSON.stringify(o)));
+function sState(){
+  const el=$('#sState');if(!el)return;
+  const k=syncKey(), t=ls.get('dm_lastsync',0);
+  el.textContent=k?`Đang tự đồng bộ${t?' · lần cuối '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}`:'Chưa đồng bộ với máy nào.';
+  $('#sOff').hidden=!k;
+  $('#qSend').textContent=k?'Thêm máy khác (tạo mã)':'Tạo mã';
+}
+function markDirty(soon){
+  if(!SYNC_API||!syncKey())return;
+  dirty=true;clearTimeout(pushT);pushT=setTimeout(()=>push(),soon?3000:10000);
+}
+async function push(final){
+  if(!SYNC_API||!syncKey())return;
+  clearTimeout(pushT);dirty=false;
+  const t=Date.now();
+  const body=JSON.stringify({t,d:final?encodeNow(collect()):await encode(collect())});
+  try{
+    const r=await fetch(`${SYNC_API}/s/${syncKey()}`,{method:'POST',body,keepalive:final&&body.length<60000});
+    if(r.ok){ls.set('dm_lastsync',t);sState()}else dirty=true;
+  }catch{dirty=true}
+}
+function pull(force){
+  if(!SYNC_API||!syncKey())return Promise.resolve();
+  if(pulling)return pulling;
+  if(!force&&Date.now()-lastPull<20000)return Promise.resolve();
+  lastPull=Date.now();
+  pulling=(async()=>{
+    try{
+      const r=await fetch(`${SYNC_API}/s/${syncKey()}`,{cache:'no-store'});
+      if(r.status===404){await push();return}
+      if(!r.ok)return;
+      const j=await r.json();
+      mergeData(await decode(j.d));
+      ls.set('dm_lastsync',Date.now());sState();refreshView();
+    }catch{}finally{pulling=null}
+  })();
+  return pulling;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){if(dirty)push(true)}
+  else pull();
+});
+window.addEventListener('pagehide',()=>{if(dirty)push(true)});
 if(SYNC_API){
   let timer=0;
   const qm=t=>$('#qMsg').textContent=t;
   $('#qSend').addEventListener('click',async()=>{
     qm('Đang tạo mã…');clearInterval(timer);
     try{
-      const r=await fetch(SYNC_API+'/send',{method:'POST',body:await encode(collect())});
+      if(!syncKey()){const b=crypto.getRandomValues(new Uint8Array(20));ls.set('dm_synckey',[...b].map(x=>x.toString(16).padStart(2,'0')).join(''))}
+      await push();
+      const r=await fetch(SYNC_API+'/send',{method:'POST',body:JSON.stringify({k:syncKey()})});
       const j=await r.json();if(!r.ok)throw j.error;
       const box=$('#qCode');box.hidden=false;box.textContent=j.code.replace(/(\d{3})(\d{3})/,'$1 $2');
-      let left=j.ttl;qm(`Còn ${left} giây`);
-      timer=setInterval(()=>{left--;if(left<=0){clearInterval(timer);box.hidden=true;qm('Mã đã hết hạn.')}else qm(`Còn ${left} giây`)},1000);
+      let left=j.ttl;qm(`Nhập mã này trên máy kia. Còn ${left} giây.`);
+      timer=setInterval(()=>{left--;if(left<=0){clearInterval(timer);box.hidden=true;qm('Mã đã hết hạn.')}else qm(`Nhập mã này trên máy kia. Còn ${left} giây.`)},1000);
+      sState();
     }catch(e){qm('Không tạo được mã: '+e)}
   });
   $('#qGet').addEventListener('click',async()=>{
     const c=$('#qIn').value.replace(/\D/g,'');
     if(c.length!==6){qm('Mã gồm 6 số.');return}
-    qm('Đang nhận…');
+    qm('Đang ghép máy…');
     try{
       const r=await fetch(SYNC_API+'/get/'+c);
       if(r.status===404){qm('Mã sai hoặc đã hết hạn. Tạo mã mới trên máy kia.');return}
       if(!r.ok)throw r.status;
-      const n=await mergeImport(await decode(await r.text()));
-      $('#qIn').value='';qm(`Đã nhận: ${n} danh sách được thêm/cập nhật.`);
-    }catch(e){qm('Không nhận được: '+e)}
+      const j=JSON.parse(await r.text());
+      if(!/^[a-f0-9]{40}$/.test(j.k||''))throw 'mã không đúng định dạng';
+      ls.set('dm_synckey',j.k);
+      await pull(true);await push();
+      $('#qIn').value='';qm('Đã ghép máy. Từ giờ dữ liệu tự đồng bộ.');sState();
+    }catch(e){qm('Không ghép được: '+e)}
+  });
+  $('#sOff').addEventListener('click',()=>{
+    if(!$('#sOff').dataset.ask){$('#sOff').dataset.ask=1;$('#sOff').textContent='Bấm lần nữa để ngắt';setTimeout(()=>{delete $('#sOff').dataset.ask;$('#sOff').textContent='Ngắt đồng bộ trên máy này'},3000);return}
+    try{localStorage.removeItem('dm_synckey');localStorage.removeItem('dm_lastsync')}catch{}
+    delete $('#sOff').dataset.ask;$('#sOff').textContent='Ngắt đồng bộ trên máy này';
+    qm('Đã ngắt. Dữ liệu trên máy này vẫn giữ nguyên.');sState();
   });
 }
 let lastFocus=null;
 function openDlg(id){lastFocus=document.activeElement;$('#ov').hidden=false;for(const d of document.querySelectorAll('.dlg'))d.hidden=d.id!==id;
-  msg('');$('#qMsg').textContent='';document.body.style.overflow='hidden';
+  msg('');$('#qMsg').textContent='';sState();document.body.style.overflow='hidden';
   if(id==='dAdd')setTimeout(()=>$('#url').focus(),30)}
 function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
 function showForm(on){if(on)openDlg('dAdd');else if(!$('#ov').hidden&&!$('#dAdd').hidden)closeDlg()}
@@ -445,7 +525,7 @@ $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeDlg()});
 renderRecent();
 const rec=ls.get('dm_recent',[]);
-if(rec.length)load(rec[0].input);else showForm(true);
+if(rec.length)load(rec[0].input).then(()=>pull(true));else if(syncKey())pull(true);else showForm(true);
 }
 </script>
 </body>
