@@ -28,7 +28,7 @@ h1{font-size:20px;margin:4px 0 12px}
 #player{position:sticky;top:0;z-index:5;background:#000;display:none}
 #player.on{display:block}
 #player .vid{aspect-ratio:16/9;width:100%;max-height:60vh}
-#player iframe{width:100%;height:100%;border:0;display:block}
+#player iframe,#dmbox,#dmbox>*{width:100%;height:100%;border:0;display:block}
 #bar{display:flex;gap:6px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
 #bar .now{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar button{padding:0 12px}
@@ -70,7 +70,7 @@ label.chk input{width:20px;min-height:20px}
 </head>
 <body>
 <div id="player">
-  <div class="vid"><iframe id="frame" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+  <div class="vid"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
   <div id="bar">
     <button id="prev" aria-label="Tập trước">◀</button>
     <div class="now" id="now"></div>
@@ -222,7 +222,8 @@ function play(k){
   cur=k;const v=view[k];
   const times=ls.get('dm_time',{}), t=times[v.id]||0;
   const start=(t>10&&(!v.duration||t<v.duration-30))?`&startTime=${Math.floor(t)}`:'';
-  $('#frame').src=`https://geo.dailymotion.com/player/${PLAYER}.html?video=${v.id}${start}`;
+  const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
+  playVideo(v.id,st,start);
   $('#ext').href=`https://www.dailymotion.com/video/${v.id}`;
   $('#now').textContent=`#${k+1} · ${v.title}`;
   $('#player').classList.add('on');
@@ -259,13 +260,14 @@ $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').v
 $('#q').addEventListener('input',render);
 $('#next').addEventListener('click',()=>play(cur+1));
 $('#prev').addEventListener('click',()=>play(cur-1));
-$('#close').addEventListener('click',()=>{$('#frame').src='about:blank';$('#player').classList.remove('on')});
+$('#close').addEventListener('click',()=>{$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
 $('#clearSeen').addEventListener('click',()=>{for(const v of videos)delete seen[v.id];ls.set('dm_seen',seen);render()});
 $('#auto').checked=ls.get('dm_auto',true);
 $('#auto').addEventListener('change',()=>ls.set('dm_auto',$('#auto').checked));
 
 let lastEnd=0;
 window.addEventListener('message',e=>{
+  if(dmp)return;
   if(!/dailymotion\.com$/.test(new URL(e.origin||'http://x').hostname))return;
   const d=typeof e.data==='string'?e.data:JSON.stringify(e.data||'');
   const tm=d.match(/(?:event=timeupdate|time_?update|"time").*?time"?[=:]\s*"?([\d.]+)/i)||d.match(/[?&]time=([\d.]+)/);
@@ -301,6 +303,42 @@ $('#imp').addEventListener('click',()=>{
   if(rec.length)load(rec[0].input);
 });
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---- Bộ điều khiển trình phát Dailymotion (nhớ phút giây, tự chuyển tập) ----
+let sdk=null, dmp=null, lastSave=0;
+const sdkReady=new Promise(ok=>{
+  const s=document.createElement('script');s.src=`https://geo.dailymotion.com/libs/player/${PLAYER}.js`;
+  s.onload=()=>ok(window.dailymotion||null);s.onerror=()=>ok(null);document.head.appendChild(s);
+  setTimeout(()=>ok(null),8000);
+}).then(d=>sdk=d);
+function saveTime(sec){
+  if(cur<0||!view[cur]||!(sec>0))return;
+  const now=Date.now();if(now-lastSave<4000)return;lastSave=now;
+  const times=ls.get('dm_time',{});times[view[cur].id]=sec;ls.set('dm_time',times);
+}
+function onEnd(){
+  if(cur>=0&&view[cur]){const times=ls.get('dm_time',{});delete times[view[cur].id];ls.set('dm_time',times)}
+  if($('#auto').checked)play(cur+1);
+}
+function useIframe(id,startQ){
+  $('#dmbox').hidden=true;$('#frame').hidden=false;
+  $('#frame').src=`https://geo.dailymotion.com/player/${PLAYER}.html?video=${id}${startQ}`;
+}
+async function playVideo(id,st,startQ){
+  await sdkReady;
+  if(!sdk){useIframe(id,startQ);return}
+  try{
+    $('#frame').hidden=true;$('#frame').src='about:blank';$('#dmbox').hidden=false;
+    if(!dmp){
+      dmp=await sdk.createPlayer('dmbox',{video:id,params:st?{startTime:st}:{}});
+      const E=sdk.events;
+      dmp.on(E.VIDEO_TIMECHANGE,s=>saveTime(s.videoTime));
+      dmp.on(E.VIDEO_PAUSE,s=>{lastSave=0;saveTime(s.videoTime)});
+      dmp.on(E.VIDEO_END,onEnd);
+    }else{
+      await dmp.loadContent(st?{video:id,startTime:st}:{video:id});
+    }
+  }catch(e){console.warn('SDK lỗi, dùng iframe',e);sdk=null;dmp=null;useIframe(id,startQ)}
+}
 function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'Thêm link';if(on)$('#url').focus()}
 $('#add').addEventListener('click',()=>showForm($('#f').hidden));
 renderRecent();
