@@ -107,8 +107,6 @@ h1{font-weight:600;font-size:18px}
 .dh .x{background:none;border:0;color:#fff;width:44px;min-height:40px;font-size:16px}
 .dh .x:hover{background:#c42b1c}
 .db{display:grid;gap:10px;padding:14px}
-#qCode{font:700 34px/1 Consolas,monospace;letter-spacing:6px;text-align:center;background:#fff;border:1px solid #888;padding:12px}
-#qIn{font-size:20px;letter-spacing:4px;flex:1 1 120px}
 button:focus:not(:focus-visible){outline:0}
 .ratio{display:flex;flex:none}.ratio button{min-width:36px;padding:0 6px;font-size:14px}.ratio button+button{border-left:0}
 #rReset{min-width:52px}
@@ -140,7 +138,6 @@ html[data-theme=dark] #list li.cur .tag{background:#ccc;color:#000;border-color:
 html[data-theme=dark] #list li.cur .th i{background:#000}
 html[data-theme=dark] .dlg{background:#262626;border-color:#777}
 html[data-theme=dark] .dh{background:#111}
-html[data-theme=dark] #qCode{background:#1b1b1b;border-color:#555}
 html[data-theme=dark] #msg.err{color:#ff8a80}
 html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -162,13 +159,15 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
   <div class="top"><h1>Dailymotion</h1><button id="themeBtn" type="button"></button><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
   <div id="ov" hidden>
     <div class="dlg" id="dSync" role="dialog" aria-modal="true" aria-labelledby="tSync" hidden>
-      <div class="dh"><b id="tSync">Đồng bộ sang máy khác</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
+      <div class="dh"><b id="tSync">Đồng bộ giữa các máy</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
       <div class="db">
         <b id="sState"></b>
-        <span class="mute">Ghép máy một lần: máy đang đồng bộ (hoặc máy có dữ liệu) bấm “Tạo mã”, máy mới nhập 6 số trong vòng 60 giây. Sau đó các máy tự đồng bộ khi mở trang, chuyển tập, tạm dừng hoặc thoát.</span>
-        <button id="qSend" class="pri" type="button">Tạo mã</button>
-        <div id="qCode" hidden></div>
-        <div class="row"><input id="qIn" inputmode="numeric" maxlength="7" placeholder="Nhập 6 số" autocomplete="off"><button id="qGet" type="button">Nhận</button></div>
+        <form id="pwForm" class="db" style="padding:0">
+          <span class="mute">Gõ <b>cùng một mật khẩu</b> trên mỗi máy, chỉ một lần. Các máy dùng chung mật khẩu sẽ tự đồng bộ khi mở trang, chuyển tập, tạm dừng hoặc thoát. Nên dùng một câu dài 4–5 từ, ví dụ: phim cu nha minh 2026.</span>
+          <input id="pwIn" type="password" placeholder="Mật khẩu đồng bộ" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="chk"><input type="checkbox" id="pwShow"> Hiện mật khẩu</label>
+          <button class="pri" type="submit">Bật đồng bộ</button>
+        </form>
         <span class="mute" id="qMsg"></span>
         <button id="sOff" type="button" hidden>Ngắt đồng bộ trên máy này</button>
       </div>
@@ -202,7 +201,6 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
     </div>
     <div class="mute" id="count" style="margin-top:8px"></div>
     <ul id="list"></ul>
-    <p class="mute" id="foot" style="margin:-24px 0 32px;text-align:center"><button type="button" id="footSync" style="background:none;border:0;min-height:36px;color:inherit;text-decoration:underline;font-size:13px"></button></p>
   </div>
 </div>
 
@@ -469,9 +467,9 @@ const encodeNow=o=>'DMV1:'+toB64(new TextEncoder().encode(JSON.stringify(o)));
 function sState(){
   const el=$('#sState');if(!el)return;
   const k=syncKey(), t=ls.get('dm_lastsync',0);
-  el.textContent=k?`Đang tự đồng bộ${t?' · lần cuối '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}`:'Chưa đồng bộ với máy nào.';
+  el.textContent=k?`Đang tự đồng bộ${t?' · lần cuối '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}`:'Chưa bật đồng bộ trên máy này.';
   $('#sOff').hidden=!k;
-  $('#qSend').textContent=k?'Thêm máy khác (tạo mã)':'Tạo mã';
+  $('#pwForm').hidden=!!k;
   syncUI();
 }
 function markDirty(soon){
@@ -511,35 +509,23 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{if(dirty)push(true)});
 if(SYNC_API){
-  let timer=0;
   const qm=t=>$('#qMsg').textContent=t;
-  $('#qSend').addEventListener('click',async()=>{
-    qm('Đang tạo mã…');clearInterval(timer);
+  async function keyFrom(pw){
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode('daily-play-sync-v1'),iterations:150000,hash:'SHA-256'},base,160);
+    return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  $('#pwShow').addEventListener('change',()=>{$('#pwIn').type=$('#pwShow').checked?'text':'password'});
+  $('#pwForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const pw=$('#pwIn').value.trim().replace(/\s+/g,' ');
+    if(pw.length<8){qm('Mật khẩu nên dài ít nhất 8 ký tự.');return}
+    qm('Đang bật đồng bộ…');
     try{
-      if(!syncKey()){const b=crypto.getRandomValues(new Uint8Array(20));ls.set('dm_synckey',[...b].map(x=>x.toString(16).padStart(2,'0')).join(''))}
-      await push();
-      const r=await fetch(SYNC_API+'/send',{method:'POST',body:JSON.stringify({k:syncKey()})});
-      const j=await r.json();if(!r.ok)throw j.error;
-      const box=$('#qCode');box.hidden=false;box.textContent=j.code.replace(/(\d{3})(\d{3})/,'$1 $2');
-      let left=j.ttl;qm(`Nhập mã này trên máy kia. Còn ${left} giây.`);
-      timer=setInterval(()=>{left--;if(left<=0){clearInterval(timer);box.hidden=true;qm('Mã đã hết hạn.')}else qm(`Nhập mã này trên máy kia. Còn ${left} giây.`)},1000);
-      sState();
-    }catch(e){qm('Không tạo được mã: '+e)}
-  });
-  $('#qGet').addEventListener('click',async()=>{
-    const c=$('#qIn').value.replace(/\D/g,'');
-    if(c.length!==6){qm('Mã gồm 6 số.');return}
-    qm('Đang ghép máy…');
-    try{
-      const r=await fetch(SYNC_API+'/get/'+c);
-      if(r.status===404){qm('Mã sai hoặc đã hết hạn. Tạo mã mới trên máy kia.');return}
-      if(!r.ok)throw r.status;
-      const j=JSON.parse(await r.text());
-      if(!/^[a-f0-9]{40}$/.test(j.k||''))throw 'mã không đúng định dạng';
-      ls.set('dm_synckey',j.k);
+      ls.set('dm_synckey',await keyFrom(pw));
       await pull(true);await push();
-      $('#qIn').value='';qm('Đã ghép máy. Từ giờ dữ liệu tự đồng bộ.');sState();
-    }catch(e){qm('Không ghép được: '+e)}
+      $('#pwIn').value='';qm('Đã bật đồng bộ. Gõ đúng mật khẩu này trên các máy khác.');sState();
+    }catch(err){try{localStorage.removeItem('dm_synckey')}catch{};qm('Không bật được: '+err);sState()}
   });
   $('#sOff').addEventListener('click',()=>{
     if(!$('#sOff').dataset.ask){$('#sOff').dataset.ask=1;$('#sOff').textContent='Bấm lần nữa để ngắt';setTimeout(()=>{delete $('#sOff').dataset.ask;$('#sOff').textContent='Ngắt đồng bộ trên máy này'},3000);return}
@@ -583,14 +569,7 @@ function setTheme(dark){
 }
 $('#themeBtn').addEventListener('click',()=>{const d=!isDark();ls.set('dm_theme',d?'dark':'light');setTheme(d)});
 setTheme(isDark());
-// Nút Đồng bộ chỉ hiện khi chưa ghép máy; đã ghép thì quản lý ở dòng cuối trang
-function syncUI(){
-  const k=SYNC_API&&syncKey();
-  $('#syncBtn').hidden=!SYNC_API||!!k;
-  $('#foot').hidden=!k;
-  if(k){const t=ls.get('dm_lastsync',0);$('#footSync').textContent='Đang tự đồng bộ'+(t?' · '+new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')+' · Quản lý'}
-}
-$('#footSync').addEventListener('click',()=>openDlg('dSync'));
+function syncUI(){$('#syncBtn').hidden=!SYNC_API}
 function showForm(on){if(on)openDlg('dAdd');else if(!$('#ov').hidden&&!$('#dAdd').hidden)closeDlg()}
 $('#add').addEventListener('click',()=>openDlg('dAdd'));
 $('#syncBtn').addEventListener('click',()=>openDlg('dSync'));
