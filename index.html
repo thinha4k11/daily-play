@@ -40,8 +40,6 @@ h1{font-size:20px;margin:4px 0 12px}
 #list img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--panel);flex:none}
 #list .n{font-weight:700;color:var(--acc);width:2.6em;flex:none;text-align:center}
 #list .t{flex:1;font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#list li.seen .t{color:var(--mute)}
-#list li.seen .n::after{content:"✓";color:var(--ok);margin-left:2px}
 .tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
 .saved{margin-top:12px;display:grid;gap:8px}
 .saved details{background:var(--panel);border:1px solid var(--line);border-radius:12px}
@@ -89,7 +87,27 @@ h1{font-weight:600;font-size:18px}
 #list li.cur .n,#list li.cur .t,#list li.cur .mute{color:#fff}
 #list .n{color:#000}
 #list img{width:96px}
-#list li.seen .t{color:#666}
+#list .t{display:block}
+#list .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#list .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:#555;margin-top:2px}
+#list .tag{border:1px solid #888;padding:0 5px;font-size:12px;color:#333;background:#f2f2f2}
+#list .th{position:relative;flex:none;display:block}
+#list .th i{position:absolute;left:0;bottom:0;height:4px;background:#000}
+#list li.done{background:#f3f3f3}
+#list li.done .tt{color:#777}
+#list li.done img{opacity:.55;filter:grayscale(1)}
+#list li.cur .meta,#list li.cur .tt{color:#fff}
+#list li.cur .tag{background:#555;color:#fff;border-color:#999}
+#list li.cur .th i{background:#fff}
+#ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg{background:#f0f0f0;border:1px solid #000;width:min(440px,100%);box-shadow:4px 4px 0 rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.dh{display:flex;align-items:center;justify-content:space-between;background:#2b2b2b;color:#fff;padding:0 0 0 12px;min-height:40px}
+.dh .x{background:none;border:0;color:#fff;width:44px;min-height:40px;font-size:16px}
+.dh .x:hover{background:#c42b1c}
+.db{display:grid;gap:10px;padding:14px}
+#qCode{font:700 34px/1 Consolas,monospace;letter-spacing:6px;text-align:center;background:#fff;border:1px solid #888;padding:12px}
+#qIn{font-size:20px;letter-spacing:4px;flex:1 1 120px}
+button:focus:not(:focus-visible){outline:0}
 #msg.err{color:#b00000}
 input[type=checkbox]{accent-color:#000}
 #resume{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 10px}
@@ -109,27 +127,27 @@ input[type=checkbox]{accent-color:#000}
 
 <div class="wrap">
   <div class="top"><h1>Dailymotion</h1><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
-  <div id="sync" hidden>
-    <div id="quick" hidden style="display:grid;gap:8px">
-      <b>Gửi nhanh bằng mã 6 số</b>
-      <span class="mute">Máy này bấm “Tạo mã”, máy kia nhập 6 số trong vòng 60 giây.</span>
-      <button id="qSend" class="pri" type="button">Tạo mã</button>
-      <div id="qCode" style="font:700 34px/1 Consolas,monospace;letter-spacing:6px;text-align:center" hidden></div>
-      <div class="row"><input id="qIn" inputmode="numeric" maxlength="7" placeholder="Nhập 6 số" style="flex:1 1 120px;font-size:20px;letter-spacing:4px"><button id="qGet" type="button">Nhận</button></div>
-      <span class="mute" id="qMsg"></span>
-      <hr style="border:0;border-top:1px solid #c8c8c8;width:100%">
+  <div id="ov" hidden>
+    <div class="dlg" id="dSync" role="dialog" aria-modal="true" aria-labelledby="tSync" hidden>
+      <div class="dh"><b id="tSync">Đồng bộ sang máy khác</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
+      <div class="db">
+        <span class="mute">Máy đang có dữ liệu bấm “Tạo mã”. Máy kia nhập 6 số trong vòng 60 giây.</span>
+        <button id="qSend" class="pri" type="button">Tạo mã</button>
+        <div id="qCode" hidden></div>
+        <div class="row"><input id="qIn" inputmode="numeric" maxlength="7" placeholder="Nhập 6 số" autocomplete="off"><button id="qGet" type="button">Nhận</button></div>
+        <span class="mute" id="qMsg"></span>
+      </div>
     </div>
-    <b>Chuyển dữ liệu sang máy khác</b>
-    <span class="mute">Máy này: bấm “Sao chép dữ liệu” rồi gửi đoạn mã qua Zalo/email. Máy kia: dán vào ô dưới và bấm “Nhập”. Dữ liệu được gộp, tập xem gần nhất được giữ.</span>
-    <button id="exp" class="pri" type="button">Sao chép dữ liệu</button>
-    <textarea id="impText" placeholder="Dán đoạn mã DMV1:… vào đây"></textarea>
-    <button id="imp" type="button">Nhập</button>
-    <span class="mute" id="syncMsg"></span>
+    <div class="dlg" id="dAdd" role="dialog" aria-modal="true" aria-labelledby="tAdd" hidden>
+      <div class="dh"><b id="tAdd">Thêm danh sách</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
+      <form id="f" class="db">
+        <span class="mute">Dán link danh sách phát hoặc kênh Dailymotion.</span>
+        <input id="url" type="text" inputmode="url" placeholder="https://www.dailymotion.com/playlist/…" autocomplete="off">
+        <button class="pri" type="submit">Mở</button>
+        <div id="msg2"></div>
+      </form>
+    </div>
   </div>
-  <form id="f" class="row" hidden>
-    <input id="url" type="text" inputmode="url" placeholder="Dán link danh sách phát hoặc kênh" autocomplete="off">
-    <button class="pri" type="submit">Mở</button>
-  </form>
   <div class="saved" id="recent"></div>
   <div id="msg"></div>
   <div id="main" hidden>
@@ -147,6 +165,7 @@ input[type=checkbox]{accent-color:#000}
       <label class="chk"><input type="checkbox" id="auto" checked> Tự chuyển tập khi hết</label>
       <button id="clearSeen" style="font-size:14px;min-height:36px">Xoá dấu đã xem</button>
     </div>
+    <div class="mute" id="count" style="margin-top:8px"></div>
     <ul id="list"></ul>
   </div>
 </div>
@@ -235,19 +254,26 @@ function sorted(){
   return v;
 }
 
+function isDone(v,times){return seen[v.id]===2||(times[v.id]&&v.duration&&times[v.id]>v.duration-60)}
 function fmt(sec){if(!sec)return'';const m=Math.floor(sec/60),s=sec%60;return m+':'+String(s).padStart(2,'0')}
 
 function render(){
   const q=$('#q').value.trim().toLowerCase();
   view=sorted();
   const curId=cur>=0&&view[cur]?view[cur].id:ls.get('dm_last_'+src.key,null);
+  const times=ls.get('dm_time',{});
   $('#list').innerHTML=view.map((v,k)=>{
     if(q&&!v.title.toLowerCase().includes(q))return'';
-    return `<li data-k="${k}" class="${seen[v.id]?'seen':''} ${v.id===curId?'cur':''}">
+    const done=isDone(v,times), tt=times[v.id]||0, part=!done&&tt>10;
+    const pct=part&&v.duration?Math.min(100,tt/v.duration*100):0;
+    const tag=done?'<span class="tag">✓ Đã xem</span>':part?`<span class="tag">Đang xem dở · ${fmt(Math.floor(tt))}</span>`:'';
+    return `<li data-k="${k}" class="${done?'done':part?'part':''} ${v.id===curId?'cur':''}">
       <span class="n">${k+1}</span>
-      <img loading="lazy" alt="" src="${esc(v.thumbnail_240_url)}">
-      <span class="t">${esc(v.title)} <span class="mute">${fmt(v.duration)}</span></span></li>`;
+      <span class="th"><img loading="lazy" alt="" src="${esc(v.thumbnail_240_url)}">${part?`<i style="width:${pct.toFixed(1)}%"></i>`:''}</span>
+      <span class="t"><span class="tt">${esc(v.title)}</span><span class="meta">${fmt(v.duration)}${tag}</span></span></li>`;
   }).join('');
+  const nDone=videos.filter(v=>isDone(v,times)).length;
+  $('#count').textContent=`Đã xem ${nDone}/${videos.length} tập`;
   const last=ls.get('dm_last_'+src.key,null), li=view.findIndex(v=>v.id===last);
   const r=$('#resume');
   if(li>=0){const tt=(ls.get('dm_time',{})[last]||0);r.style.display='block';r.textContent=`Xem tiếp: #${li+1} — ${view[li].title}`+(tt>10?` (từ ${fmt(Math.floor(tt))})`:'');r.onclick=()=>play(li)}
@@ -263,7 +289,7 @@ function play(k){
   playVideo(v.id,st,start);
   $('#now').textContent=`#${k+1} · ${v.title}`;
   $('#player').classList.add('on');
-  seen[v.id]=1;ls.set('dm_seen',seen);
+  if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
   if(e){e.lastNo=k+1;e.lastTitle=v.title;e.sort=$('#sort').value;e.when=Date.now();ls.set('dm_recent',rec)}
@@ -273,7 +299,7 @@ function play(k){
   window.scrollTo({top:0});
 }
 
-function msg(t,err){const m=$('#msg');m.textContent=t;m.className=err?'err':''}
+function msg(t,err){for(const m of [$('#msg'),$('#msg2')]){m.textContent=t;m.className=err?'err':''}}
 
 function renderRecent(){
   const rec=ls.get('dm_recent',[]);
@@ -322,19 +348,6 @@ async function encode(obj){const u=new TextEncoder().encode(JSON.stringify(obj))
 async function decode(text){const m=text.match(/DMV([12])\s*:\s*([\s\S]+)/i);if(!m)throw 'Không thấy đoạn bắt đầu bằng DMV1: hoặc DMV2:';
   let u=fromB64(m[2]);if(m[1]==='2'){if(!window.DecompressionStream)throw 'Trình duyệt này quá cũ để đọc mã DMV2';u=await pipe(u,DecompressionStream)}
   return JSON.parse(new TextDecoder().decode(u))}
-function sm(t){$('#syncMsg').textContent=t}
-$('#syncBtn').addEventListener('click',()=>{$('#sync').hidden=!$('#sync').hidden;sm('')});
-$('#exp').addEventListener('click',async()=>{
-  const code=await encode(collect());
-  try{await navigator.clipboard.writeText(code);sm(`Đã sao chép mã (${code.length} ký tự). Dán vào Zalo/email để gửi sang máy kia.`)}
-  catch{$('#impText').value=code;$('#impText').select();sm('Không tự sao chép được — hãy chép đoạn mã đang được chọn trong ô.')}
-});
-$('#imp').addEventListener('click',async()=>{
-  let d;const t=$('#impText').value;
-  try{d=await decode(t)}catch(e){sm(typeof e==='string'?e:`Mã bị thiếu hoặc bị cắt (${t.trim().length} ký tự). Hãy sao chép lại toàn bộ, hoặc gửi qua email/ghi chú thay vì Zalo.`);return}
-  const n=await mergeImport(d);
-  $('#impText').value='';sm(`Đã nhập: ${n} danh sách được thêm/cập nhật.`);
-});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 // ---- Bộ điều khiển trình phát Dailymotion (nhớ phút giây, tự chuyển tập) ----
 let sdk=null, dmp=null, lastSave=0;
@@ -349,7 +362,7 @@ function saveTime(sec){
   const times=ls.get('dm_time',{});times[view[cur].id]=sec;ls.set('dm_time',times);
 }
 function onEnd(){
-  if(cur>=0&&view[cur]){const times=ls.get('dm_time',{});delete times[view[cur].id];ls.set('dm_time',times)}
+  if(cur>=0&&view[cur]){seen[view[cur].id]=2;ls.set('dm_seen',seen);const times=ls.get('dm_time',{});delete times[view[cur].id];ls.set('dm_time',times)}
   if($('#auto').checked)play(cur+1);
 }
 function useIframe(id,startQ){
@@ -394,7 +407,6 @@ async function mergeImport(d){
   return n;
 }
 if(SYNC_API){
-  $('#quick').hidden=false;
   let timer=0;
   const qm=t=>$('#qMsg').textContent=t;
   $('#qSend').addEventListener('click',async()=>{
@@ -420,8 +432,17 @@ if(SYNC_API){
     }catch(e){qm('Không nhận được: '+e)}
   });
 }
-function showForm(on){$('#f').hidden=!on;$('#add').textContent=on?'Đóng':'Thêm link';if(on)$('#url').focus()}
-$('#add').addEventListener('click',()=>showForm($('#f').hidden));
+let lastFocus=null;
+function openDlg(id){lastFocus=document.activeElement;$('#ov').hidden=false;for(const d of document.querySelectorAll('.dlg'))d.hidden=d.id!==id;
+  msg('');$('#qMsg').textContent='';document.body.style.overflow='hidden';
+  if(id==='dAdd')setTimeout(()=>$('#url').focus(),30)}
+function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
+function showForm(on){if(on)openDlg('dAdd');else if(!$('#ov').hidden&&!$('#dAdd').hidden)closeDlg()}
+if(!SYNC_API)$('#syncBtn').hidden=true;
+$('#add').addEventListener('click',()=>openDlg('dAdd'));
+$('#syncBtn').addEventListener('click',()=>openDlg('dSync'));
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('.x'))closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeDlg()});
 renderRecent();
 const rec=ls.get('dm_recent',[]);
 if(rec.length)load(rec[0].input);else showForm(true);
