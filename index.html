@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Dailymotion</title>
 <meta name="theme-color" content="#d6d6d6">
 <script>try{const t=localStorage.getItem('dm_theme');const d=t?JSON.parse(t)==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#2b2b2b'}}catch(e){}</script>
@@ -10,6 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#111318;--panel:#1b1e25;--line:#2a2e38;--ink:#eef0f4;--mute:#9aa1ad;--acc:#2b7bff;--ok:#3ccf8e}
@@ -145,6 +146,9 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #vrot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:center}
 #ctl{position:absolute;inset:0;z-index:3}
 #ctl.idle{cursor:none}
+#ctl.pass{pointer-events:none}
+#ctl.pass #cpanel{pointer-events:auto}
+#tip{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;color:#000;border:1px solid #000;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;z-index:2}
 #cpanel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(560px,calc(100% - 12px));background:rgba(0,0,0,.8);border:1px solid #555;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
 #ctl.show #cpanel{opacity:1;pointer-events:auto}
 #seekRow{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font:12px/1 "Segoe UI",Tahoma,sans-serif}
@@ -167,7 +171,11 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #pop button:hover{background:#333}
 #pop button.on{background:#fff;color:#000}
 #pop input[type=range]{margin:6px 12px 12px;width:auto;min-height:26px;padding:0;border:0;background:none;accent-color:#fff}
-#player.fs{position:fixed;inset:0;z-index:100;display:block}
+#player.fs{position:fixed;inset:0;z-index:100;display:block;padding:0}
+#player.on{padding-top:env(safe-area-inset-top)}
+.wrap{padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#player.on~.wrap{padding-top:10px}
+#player.fs #cpanel{bottom:calc(8px + env(safe-area-inset-bottom))}
 #player.fs #bar{display:none}
 #player.fs .vid{position:absolute;max-height:none}
 @media (max-width:420px){#icons button{height:40px;min-height:40px}#icons svg{width:20px;height:20px}}
@@ -177,7 +185,7 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 <body>
 <div id="player">
   <div class="vid"><div id="vrot"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div id="ctl" hidden><div id="cpanel">
+    <div id="ctl" hidden><div id="tip" hidden></div><div id="cpanel">
       <div id="pop" hidden></div>
       <div id="seekRow"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Tua video"><span id="tDur">0:00</span></div>
       <div id="icons"></div>
@@ -459,8 +467,10 @@ async function playVideo(id,st,startQ){
       on(E.VIDEO_END,()=>{playing=false;setIcons();onEnd()});
       on(E.VIDEO_START,applyQuality);
       on(E.VIDEO_QUALITIESREADY,applyQuality);
-      on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;setIcons()});
+      on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;if(!muted){endPass();ls.set('dm_sound',true)}setIcons()});
+      on(E.VIDEO_START,autoSound);
       $('#ctl').hidden=false;
+      isMuted().then(m=>{muted=m;setIcons()});
     }else{
       $('#ctl').hidden=false;
       await dmp.loadContent(st?{video:id,startTime:st}:{video:id});
@@ -645,6 +655,25 @@ function hideCtl(){
   ctl.classList.remove('show');ctl.classList.add('idle');
 }
 function closePop(){$('#pop').hidden=true;$('#pop').innerHTML=''}
+// ---- Bật tiếng: thử bằng lệnh, nếu bị chặn thì nhường cho người xem chạm thẳng vào video ----
+let passT=0;
+async function isMuted(){try{const st=await dmp.getState();return !!st.playerIsMuted||st.playerVolume===0}catch{return muted}}
+function endPass(){clearTimeout(passT);ctl.classList.remove('pass');$('#tip').hidden=true}
+async function unmute(){
+  if(!dmp)return;
+  ls.set('dm_sound',true);
+  try{dmp.setMute(false);if(vol<0.05){vol=1;dmp.setVolume(1)}}catch{}
+  await new Promise(r=>setTimeout(r,500));
+  if(!(await isMuted())){muted=false;setIcons();return}
+  ctl.classList.add('pass');ctl.classList.remove('show');
+  const t=$('#tip');t.textContent='Chạm vào video một lần để bật tiếng';t.hidden=false;
+  clearTimeout(passT);passT=setTimeout(endPass,12000);
+}
+window.addEventListener('blur',()=>{
+  if(!ctl.classList.contains('pass'))return;
+  setTimeout(async()=>{if(!(await isMuted())){muted=false;setIcons();endPass();try{window.focus()}catch{}}},700);
+});
+async function autoSound(){if(dmp&&ls.get('dm_sound',false)){try{dmp.setMute(false)}catch{}}}
 ctl.addEventListener('mousemove',()=>{if(Date.now()-lastTouch>800)showCtl()});
 ctl.addEventListener('mouseleave',()=>{if(Date.now()-lastTouch>800){clearTimeout(hideT);hideT=setTimeout(hideCtl,600)}});
 ctl.addEventListener('pointerdown',e=>{
@@ -673,6 +702,7 @@ $('#seek').addEventListener('change',()=>{if(dmp)dmp.seek(+$('#seek').value);see
 async function seekBy(dt){if(!dmp)return;const st=await dmp.getState();dmp.seek(Math.max(0,(st.videoTime||0)+dt));}
 function setFs(on){
   isFs=on;$('#player').classList.toggle('fs',on);document.body.style.overflow=on?'hidden':'';
+  $('meta[name=theme-color]').content=on?'#000000':(isDark()?'#2b2b2b':'#d6d6d6');
   setIcons();layout();
 }
 async function openPop(kind){
@@ -681,8 +711,9 @@ async function openPop(kind){
   p.dataset.k=kind;p.hidden=false;
   if(kind==='vol'){
     p.innerHTML=`<b>Âm lượng</b><button type="button" data-m>${muted?'Bật tiếng':'Tắt tiếng'}</button><input type="range" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Âm lượng">`;
-    p.querySelector('[data-m]').onclick=()=>{muted=!muted;try{dmp.setMute(muted)}catch{}setIcons();closePop()};
-    p.querySelector('input').oninput=e=>{vol=e.target.value/100;try{dmp.setVolume(vol);if(muted&&vol>0){muted=false;dmp.setMute(false)}}catch{}setIcons()};
+    p.querySelector('[data-m]').onclick=()=>{closePop();if(muted)unmute();else{muted=true;ls.set('dm_sound',false);try{dmp.setMute(true)}catch{}setIcons()}};
+    p.querySelector('input').oninput=e=>{vol=e.target.value/100;try{dmp.setVolume(vol)}catch{}};
+    p.querySelector('input').onchange=()=>{if(muted&&vol>0)unmute()};
   }else{
     let list=[],curQ='auto';
     try{const st=await dmp.getState();list=(st.videoQualitiesList||[]).filter(q=>q!=='auto');curQ=String(st.videoQuality||'auto')}catch{}
@@ -708,7 +739,8 @@ function act(a){
   else if(a==='fwd')seekBy(10);
   else if(a==='prev')play(cur-1);
   else if(a==='next')play(cur+1);
-  else if(a==='rot'){rot=(rot+90)%360;layout()}
+  else if(a==='rot'){rot=rot?0:90;layout()}
+  else if(a==='vol'&&muted){closePop();unmute()}
   else if(a==='vol'||a==='q')openPop(a);
   else if(a==='fs')setFs(!isFs);
   else if(a==='x')setFs(false);
