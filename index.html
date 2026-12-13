@@ -180,6 +180,8 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #bar .ico{display:flex;align-items:center;gap:5px;padding:0 10px}
 #bar .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 #bar .seg{display:flex;flex:none}#bar .seg button+button{border-left:0}
+html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100%}
+#player.fs #ctl{touch-action:none}
 #player.fs{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 
 #ctl{position:absolute;inset:0;z-index:3;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -725,13 +727,21 @@ ctl.addEventListener('pointerdown',e=>{
   }
   lastTap={t:now,side};
 });
-ctl.addEventListener('pointerup',e=>{
-  if(!sw||e.pointerType==='mouse')return;
-  let dx=e.clientX-sw.x, dy=e.clientY-sw.y;
+function swipeCheck(x,y){
+  if(!sw)return;
+  let dx=x-sw.x, dy=y-sw.y;
   if(rot){const t=dx;dx=dy;dy=-t}
-  if(dy>80&&Math.abs(dx)<dy&&Date.now()-sw.t<800){clearTimeout(tapT);setFs(false)}
-  sw=null;
-});
+  if(dy>60&&Math.abs(dx)<dy){clearTimeout(tapT);sw=null;setFs(false)}
+}
+ctl.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')swipeCheck(e.clientX,e.clientY)});
+ctl.addEventListener('pointerup',()=>{sw=null});
+ctl.addEventListener('pointercancel',()=>{sw=null});
+// Không cho iPhone cuộn trang khi đang ở trình xem mới (trừ khi kéo thanh tua/âm lượng)
+ctl.addEventListener('touchmove',e=>{
+  if(!isFs)return;
+  if(!e.target.closest('.trk'))e.preventDefault();
+  const t=e.touches[0];if(t)swipeCheck(t.clientX,t.clientY);
+},{passive:false});
 ctl.addEventListener('click',e=>{
   if(Date.now()-lastTouch<800||inPanel(e))return;
   if(!$('#pop').hidden){closePop();return}
@@ -756,7 +766,7 @@ $('#seek').addEventListener('change',()=>{if(dmp)dmp.seek(+$('#seek').value);see
 $('#vslide').addEventListener('input',e=>{vol=e.target.value/100;try{dmp.setVolume(vol)}catch{}if(muted&&vol>0)unmute();else setIcons();showCtl()});
 async function seekBy(dt){if(!dmp)return;const st=await dmp.getState();dmp.seek(Math.max(0,(st.videoTime||0)+dt));}
 function setFs(on){
-  isFs=on;$('#player').classList.toggle('fs',on);document.body.style.overflow=on?'hidden':'';
+  isFs=on;$('#player').classList.toggle('fs',on);document.body.style.overflow=on?'hidden':'';document.documentElement.classList.toggle('fsmode',on);
   $('meta[name=theme-color]').content=on?'#000000':(isDark()?'#2b2b2b':'#d6d6d6');
   $('#ctl').hidden=!on||!dmp;
   if(!on){closePop();ctl.classList.remove('show');endPass();rot=0}
