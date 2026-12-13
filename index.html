@@ -284,7 +284,6 @@ html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100
     </div>
     <div class="row" style="margin-top:8px;justify-content:space-between">
       <label class="chk"><input type="checkbox" id="auto" checked> Tự chuyển tập khi hết</label>
-      <button id="clearSeen" style="font-size:14px;min-height:36px">Xoá dấu đã xem</button>
     </div>
     <div class="mute" id="count" style="margin-top:8px"></div>
     <ul id="list"></ul>
@@ -443,7 +442,6 @@ $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').v
 $('#q').addEventListener('input',render);
 $('#next').addEventListener('click',()=>play(cur+1));
 $('#close').addEventListener('click',()=>{setTimeout(updateDim,0);if(isFs)setFs(false);$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
-$('#clearSeen').addEventListener('click',()=>{for(const v of videos)delete seen[v.id];ls.set('dm_seen',seen);render()});
 $('#auto').checked=ls.get('dm_auto',true);
 $('#auto').addEventListener('change',()=>ls.set('dm_auto',$('#auto').checked));
 
@@ -640,14 +638,15 @@ function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(last
 const ratioKey=()=>'dm_ratio_'+(src?src.key:'');
 let rot=0, isFs=false;
 function applyRatio(){layout()}
-function fullH(){
+// Chiều cao màn hình thật và phần bị dải giờ/pin chiếm phía trên (iPhone, ứng dụng ngoài màn hình chính)
+function screenFit(){
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-  if(!standalone)return innerHeight;
+  if(!standalone)return {full:innerHeight,miss:0};
   const portrait=innerHeight>=innerWidth, sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-  return Math.max(innerHeight,sh);
+  return {full:Math.max(innerHeight,sh),miss:Math.max(0,sh-innerHeight)};
 }
 function layout(){
-  if(isFs)document.documentElement.style.setProperty('--fullh',fullH()+'px');
+  if(isFs)document.documentElement.style.setProperty('--fullh',innerHeight+'px');
   const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid'), vr=$('#vrot'), w=$('#vwrap');
   $('#rReset').textContent=Math.round(f*100)+'%';
   // giữ nguyên chiều ngang, đổi chiều cao: >100% thấp lại, <100% cao lên
@@ -655,7 +654,8 @@ function layout(){
   const r90=rot%180!==0, ar=r90?9/(16*f):16*f/9;
   if(isFs){
     const pr=$('#player').getBoundingClientRect(),W=pr.width||innerWidth,H=pr.height||innerHeight,bw=Math.min(W,H*ar),bh=bw/ar;
-    Object.assign(box.style,{aspectRatio:'auto',width:bw+'px',height:bh+'px',left:(W-bw)/2+'px',top:(H-bh)/2+'px',maxHeight:'none'});
+    const sf=screenFit(), cy=sf.miss?(sf.full-bh)/2-sf.miss:(H-bh)/2;
+    Object.assign(box.style,{aspectRatio:'auto',width:bw+'px',height:bh+'px',left:(W-bw)/2+'px',top:Math.max(0,Math.min(H-bh,cy))+'px',maxHeight:'none'});
   }else{
     Object.assign(box.style,{aspectRatio:String(ar),width:'',height:'',left:'',top:'',maxHeight:ar<16/9?'80vh':''});
   }
