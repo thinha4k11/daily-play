@@ -52,7 +52,9 @@ h1{font-size:20px;margin:4px 0 12px}
 .saved summary::after{content:"▾";color:var(--mute);font-size:18px}
 .saved details[open] summary::after{content:"▴"}
 .saved summary b,.saved summary small{display:block}.saved summary small{color:var(--mute);font-size:13px}
-.top{display:flex;align-items:center;gap:8px}.top h1{flex:1}.top button{min-height:40px;font-size:14px}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:12px}.top h1{flex:1;margin:0;line-height:40px}
+.top .seg{display:flex;flex:none}.top .seg button{height:40px;min-height:40px;padding:0 12px;font-size:14px}.top .seg button+button{border-left:0}
+@media (max-width:600px){.top h1{line-height:36px;font-size:18px}.top .seg button{height:36px;min-height:36px;padding:0 9px;font-size:13px}}
 #sync{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px}
 #sync textarea{width:100%;min-height:90px;font:16px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 .saved .menu{display:grid;gap:6px;padding:0 8px 8px}
@@ -181,20 +183,24 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #bar .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 #bar .seg{display:flex;flex:none}#bar .seg button+button{border-left:0}
 #bar .now b{font-weight:600}
+#bar #next,#bar #close,#bar #rMinus,#bar #rPlus{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;display:grid;place-items:center}
+#bar #fsNative,#bar #fsNew,#bar #rReset{height:40px;min-height:40px}
 #bar>button,#bar .ratio,#bar .seg{flex:none}
 @media (max-width:600px){
   #bar{gap:4px;padding:5px 6px}
   #bar .now{flex:0 0 auto;min-width:2.6em;font-size:14px}
   #bar .now .nt{display:none}
   #bar button,#bar .ratio button{min-height:36px;height:36px;font-size:13px}
-  #bar .ratio button{min-width:30px;padding:0 4px}#rReset{min-width:46px}
+  #bar #next,#bar #close,#bar #rMinus,#bar #rPlus{width:36px;min-width:36px;height:36px;min-height:36px}
+  #bar #fsNative,#bar #fsNew,#bar #rReset{height:36px;min-height:36px}#rReset{min-width:46px;padding:0 4px}
   #bar .ico{padding:0 7px;gap:4px}#bar .ico svg{width:14px;height:14px}
-  #bar #close{padding:0 9px}
   #bar .sp{flex:1}
 }
+body .wrap{transition:opacity .4s}
+body.watching .wrap{opacity:.3}
 html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100%;background:var(--fsbg,#000)!important}
 #ctl.dragging #cui{opacity:0!important;transition:none}
-#player.fs,#player.fs:not(.rot) #ctl{top:0;left:0;right:0;bottom:auto;width:100%;height:100vh;height:100lvh;padding:0!important}
+#player.fs,#player.fs:not(.rot) #ctl{top:0;left:0;right:0;bottom:auto;width:100%;height:var(--fullh,100%);padding:0!important}
 #player.fs #ctl{touch-action:none}
 #player.fs{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 
@@ -237,7 +243,7 @@ html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100
 </div>
 
 <div class="wrap">
-  <div class="top"><h1>Dailymotion</h1><button id="themeBtn" type="button"></button><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm link</button></div>
+  <div class="top"><h1>Dailymotion</h1><span class="seg"><button id="themeBtn" type="button"></button><button id="syncBtn" type="button">Đồng bộ</button><button id="add" type="button">Thêm danh sách</button></span></div>
   <div id="ov" hidden>
     <div class="dlg" id="dSync" role="dialog" aria-modal="true" aria-labelledby="tSync" hidden>
       <div class="dh"><b id="tSync">Đồng bộ giữa các máy</b><button type="button" class="x" aria-label="Đóng">✕</button></div>
@@ -436,7 +442,7 @@ $('#list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)pl
 $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').value);cur=-1;render()});
 $('#q').addEventListener('input',render);
 $('#next').addEventListener('click',()=>play(cur+1));
-$('#close').addEventListener('click',()=>{if(isFs)setFs(false);$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
+$('#close').addEventListener('click',()=>{setTimeout(updateDim,0);if(isFs)setFs(false);$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
 $('#clearSeen').addEventListener('click',()=>{for(const v of videos)delete seen[v.id];ls.set('dm_seen',seen);render()});
 $('#auto').checked=ls.get('dm_auto',true);
 $('#auto').addEventListener('change',()=>ls.set('dm_auto',$('#auto').checked));
@@ -634,7 +640,14 @@ function closeDlg(){$('#ov').hidden=true;document.body.style.overflow='';if(last
 const ratioKey=()=>'dm_ratio_'+(src?src.key:'');
 let rot=0, isFs=false;
 function applyRatio(){layout()}
+function fullH(){
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+  if(!standalone)return innerHeight;
+  const portrait=innerHeight>=innerWidth, sh=portrait?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+  return Math.max(innerHeight,sh);
+}
 function layout(){
+  if(isFs)document.documentElement.style.setProperty('--fullh',fullH()+'px');
   const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid'), vr=$('#vrot'), w=$('#vwrap');
   $('#rReset').textContent=Math.round(f*100)+'%';
   // giữ nguyên chiều ngang, đổi chiều cao: >100% thấp lại, <100% cao lên
@@ -680,7 +693,9 @@ const IC={"x": "<svg viewBox=\"0 0 24 24\"><path d=\"M5.5 5.5l13 13M18.5 5.5l-13
 for(const b of document.querySelectorAll('#cui [data-a]')){const k=b.dataset.a;if(IC[k])b.innerHTML=IC[k]}
 let playing=false, seeking=false, hideT=0, lastTouch=0, muted=true, vol=1;
 const ctl=$('#ctl');
+function updateDim(){document.body.classList.toggle('watching',playing&&$('#player').classList.contains('on')&&!isFs)}
 function setIcons(){
+  updateDim();
   $('#cui [data-a=play]').innerHTML=playing?IC.pause:IC.play;
   $('#cui [data-a=vol]').innerHTML=muted?IC.mute:IC.vol;
   $('#vtrk').style.setProperty('--p',(muted?0:Math.round(vol*100))+'%');
@@ -818,7 +833,7 @@ function setFs(on){
   $('meta[name=theme-color]').content=on?'#000000':(isDark()?'#2b2b2b':'#d6d6d6');
   $('#ctl').hidden=!on||!dmp;
   if(!on){closePop();ctl.classList.remove('show');endPass();rot=0}
-  layout();
+  layout();updateDim();
   if(on)showCtl();
 }
 async function openPop(){
