@@ -192,7 +192,8 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
   #bar #close{padding:0 9px}
   #bar .sp{flex:1}
 }
-html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100%}
+html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100%;background:#000!important}
+#player.fs,#player.fs:not(.rot) #ctl{top:0;left:0;right:0;bottom:auto;width:100%;height:100vh;height:100lvh;padding:0!important}
 #player.fs #ctl{touch-action:none}
 #player.fs{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
 
@@ -639,7 +640,7 @@ function layout(){
   w.style.height=(f*100)+'%';w.style.transform=f===1?'':`scaleY(${1/f})`;
   const r90=rot%180!==0, ar=r90?9/(16*f):16*f/9;
   if(isFs){
-    const W=innerWidth,H=innerHeight,bw=Math.min(W,H*ar),bh=bw/ar;
+    const pr=$('#player').getBoundingClientRect(),W=pr.width||innerWidth,H=pr.height||innerHeight,bw=Math.min(W,H*ar),bh=bw/ar;
     Object.assign(box.style,{aspectRatio:'auto',width:bw+'px',height:bh+'px',left:(W-bw)/2+'px',top:(H-bh)/2+'px',maxHeight:'none'});
   }else{
     Object.assign(box.style,{aspectRatio:String(ar),width:'',height:'',left:'',top:'',maxHeight:ar<16/9?'80vh':''});
@@ -649,7 +650,7 @@ function layout(){
   else Object.assign(vr.style,{width:'100%',height:'100%',left:'0',top:'0'});
   vr.style.transform=rot?`rotate(${rot}deg)`:'';
   $('#player').classList.toggle('rot',!!rot);
-  const viewW=isFs&&!rot?innerWidth:(r90?bh:bw), viewH=isFs&&!rot?innerHeight:(r90?bw:bh);
+  const pr2=$('#player').getBoundingClientRect(),viewW=isFs&&!rot?pr2.width:(r90?bh:bw), viewH=isFs&&!rot?pr2.height:(r90?bw:bh);
   $('#ctl').classList.toggle('narrow',viewW<viewH||viewW<520);
 }
 window.addEventListener('resize',()=>{if($('#player').classList.contains('on'))layout()});
