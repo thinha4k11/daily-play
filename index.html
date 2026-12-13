@@ -162,7 +162,7 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 .cmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(6px,4vw,34px)}
 .cmid button{width:64px;height:64px}
 .cmid .s svg{width:28px;height:28px}.cmid .m svg{width:42px;height:42px}.cmid .b svg{width:54px;height:54px}
-.cbot{position:absolute;left:calc(16px + var(--sal,0px));right:calc(16px + var(--sar,0px));bottom:calc(8px + var(--sab,0px))}
+.cbot{position:absolute;left:calc(16px + var(--sal,0px));right:calc(16px + var(--sar,0px));bottom:calc(8px + var(--sab,0px) + var(--botfix,0px))}
 .crow{display:flex;margin-bottom:6px}
 #cui .hdb{border:1.6px solid #fff;font:700 11px/1 -apple-system,"Segoe UI",sans-serif;padding:3px 5px;min-height:0;height:auto;width:auto}
 #cui .trk,#cui .trk i{border-radius:4px!important}
@@ -174,7 +174,7 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #vtrk{width:110px;height:6px;margin:0}
 #ctl.narrow #vtrk{display:none}
 .ctime{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
-#pop{position:absolute;right:calc(16px + var(--sar,0px));bottom:calc(64px + var(--sab,0px));max-height:calc(100% - 100px);overflow:auto;background:rgba(28,28,30,.94);min-width:160px;display:grid;overflow:hidden;font-size:15px}
+#pop{position:absolute;right:calc(16px + var(--sar,0px));bottom:calc(64px + var(--sab,0px) + var(--botfix,0px));max-height:calc(100% - 100px);overflow:auto;background:rgba(28,28,30,.94);min-width:160px;display:grid;overflow:hidden;font-size:15px}
 #pop b{padding:10px 14px 4px;font-size:12px;color:#999;font-weight:600}
 #cui #pop button{display:block;text-align:left;min-height:42px;padding:0 14px;width:100%}
 #cui #pop button.on{background:rgba(255,255,255,.18)}
@@ -646,7 +646,13 @@ function screenFit(){
   return {full:Math.max(innerHeight,sh),miss:Math.max(0,sh-innerHeight)};
 }
 function layout(){
-  if(isFs)document.documentElement.style.setProperty('--fullh',innerHeight+'px');
+  if(isFs){
+    document.documentElement.style.setProperty('--fullh',innerHeight+'px');
+    // phần đáy bị đẩy ra ngoài màn hình: đo bằng visualViewport, nếu không đo được thì dùng chiều cao dải giờ/pin
+    const sf0=screenFit(), vv=window.visualViewport, ch=$('#ctl').getBoundingClientRect();
+    const cut=vv?Math.max(0,ch.bottom-(vv.height+vv.offsetTop)):0;
+    document.documentElement.style.setProperty('--botfix',(cut||sf0.miss)+'px');
+  }
   const f=src?ls.get(ratioKey(),1):1, box=$('#player .vid'), vr=$('#vrot'), w=$('#vwrap');
   $('#rReset').textContent=Math.round(f*100)+'%';
   // giữ nguyên chiều ngang, đổi chiều cao: >100% thấp lại, <100% cao lên
