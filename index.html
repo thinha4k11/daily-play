@@ -144,61 +144,78 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 
 /* ---- Thanh điều khiển nổi + phóng to giả lập ---- */
 #vrot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:center}
+#ctl.pass #cui{display:none}
+#cui{position:absolute;inset:0;opacity:0;transition:opacity .25s;pointer-events:none;color:#fff;font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+#ctl.show #cui{opacity:1;pointer-events:auto}
+#player.fs:not(.rot) #ctl{position:fixed;inset:0}
+.cdim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
+#cui button{background:none;border:0;color:#fff;padding:0;min-height:0;display:grid;place-items:center;cursor:pointer}
+#cui button:hover{background:none;opacity:.8}
+#cui button:focus{outline:0}
+#cui svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cui svg text{font:600 7.5px -apple-system,"Segoe UI",sans-serif;fill:currentColor;stroke:none}
+.ctop{position:absolute;top:calc(10px + var(--sat,0px));left:calc(14px + var(--sal,0px));right:calc(14px + var(--sar,0px));display:flex;align-items:center;gap:14px}
+.ctop button{width:40px;height:40px}.ctop svg{width:24px;height:24px}
+.ctop .sp,.crow .sp{flex:1}
+.cmid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:clamp(6px,4vw,34px)}
+.cmid button{width:64px;height:64px}
+.cmid .s svg{width:28px;height:28px}.cmid .m svg{width:42px;height:42px}.cmid .b svg{width:54px;height:54px}
+.cbot{position:absolute;left:calc(16px + var(--sal,0px));right:calc(16px + var(--sar,0px));bottom:calc(8px + var(--sab,0px))}
+.crow{display:flex;margin-bottom:6px}
+#cui .hdb{border:1.6px solid #fff;font:700 11px/1 -apple-system,"Segoe UI",sans-serif;padding:3px 5px;min-height:0;height:auto;width:auto}
+#cui .trk,#cui .trk i{border-radius:4px!important}
+#pop,#pop button,#cui .hdb{border-radius:5px!important}
+#pop{border-radius:12px!important}
+.trk{position:relative;height:7px;background:rgba(255,255,255,.35);margin:6px 0 7px;touch-action:none}
+.trk i{position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:#fff;pointer-events:none}
+.trk input{position:absolute;left:0;top:-12px;width:100%;height:31px;margin:0;padding:0;opacity:0;cursor:pointer;min-height:0;border:0}
+#vtrk{width:110px;height:6px;margin:0}
+#ctl.narrow #vtrk{display:none}
+.ctime{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+#pop{position:absolute;right:calc(16px + var(--sar,0px));bottom:calc(64px + var(--sab,0px));max-height:calc(100% - 100px);overflow:auto;background:rgba(28,28,30,.94);min-width:160px;display:grid;overflow:hidden;font-size:15px}
+#pop b{padding:10px 14px 4px;font-size:12px;color:#999;font-weight:600}
+#cui #pop button{display:block;text-align:left;min-height:42px;padding:0 14px;width:100%}
+#cui #pop button.on{background:rgba(255,255,255,.18)}
+#vhint{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);background:#fff;color:#000;border:1px solid #000;padding:6px 10px;font-size:13px;font-weight:600;z-index:4}
+#bar .ico{display:flex;align-items:center;gap:5px;padding:0 10px}
+#bar .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+#bar .seg{display:flex;flex:none}#bar .seg button+button{border-left:0}
+#player.fs{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+
 #ctl{position:absolute;inset:0;z-index:3;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #ctl.idle{cursor:none}
 #ctl.pass{pointer-events:none}
 #flash{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.7);color:#fff;padding:10px 16px;font:600 15px "Segoe UI",Tahoma,sans-serif;pointer-events:none}
 #flash.l{left:8%}#flash.r{right:8%}
-#ctl.pass #cpanel{display:none}
 #tip{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:max-content;display:flex;align-items:center;gap:10px;background:#fff;color:#000;border:1px solid #000;padding:4px 4px 4px 12px;font-size:13px;font-weight:600;max-width:calc(100% - 16px);pointer-events:auto;z-index:2}
 #tip #passDone{min-height:34px;padding:0 14px;background:#000;color:#fff;border:0;flex:none}
-#cpanel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:min(560px,calc(100% - 12px));background:rgba(0,0,0,.8);border:1px solid #555;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
-#ctl.show #cpanel{opacity:1;pointer-events:auto}
-#seekRow{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font:12px/1 "Segoe UI",Tahoma,sans-serif}
-#seek{flex:1;-webkit-appearance:none;appearance:none;height:26px;min-height:26px;padding:0;margin:0;border:0;width:auto;cursor:pointer;
-  background:linear-gradient(#fff,#fff) 0 50%/var(--p,0%) 4px no-repeat,linear-gradient(#666,#666) 0 50%/100% 4px no-repeat}
-#seek::-webkit-slider-runnable-track{height:4px;background:transparent}
-#seek::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;background:#fff;border:0}
-#seek::-moz-range-track{height:4px;background:transparent}
-#seek::-moz-range-thumb{width:12px;height:12px;background:#fff;border:0;border-radius:0}
-#icons button:focus,#seek:focus{outline:0}
-#icons button:focus-visible,#seek:focus-visible{outline:1px solid #fff;outline-offset:-3px}
-#icons{display:flex;justify-content:center}
-#icons button{flex:1 1 0;max-width:54px;height:44px;min-height:44px;background:none;border:0;color:#fff;display:grid;place-items:center;padding:0}
-#icons button:hover{background:rgba(255,255,255,.14)}
-#icons svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
-#icons svg text{font:700 7px "Segoe UI",sans-serif;fill:currentColor;stroke:none}
-#pop{position:absolute;bottom:100%;right:-1px;margin-bottom:4px;background:#111;border:1px solid #555;min-width:150px;display:grid;font-size:14px}
-#pop b{padding:8px 12px 4px;font-size:12px;color:#aaa;font-weight:600}
-#pop button{background:none;border:0;color:#fff;text-align:left;min-height:38px;padding:0 12px}
-#pop button:hover{background:#333}
-#pop button.on{background:#fff;color:#000}
-#pop input[type=range]{margin:6px 12px 12px;width:auto;min-height:26px;padding:0;border:0;background:none;accent-color:#fff}
 #player.fs{position:fixed;inset:0;z-index:100;display:block;padding:0}
 #player.on{padding-top:env(safe-area-inset-top)}
 .wrap{padding-top:calc(10px + env(safe-area-inset-top));padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #player.on~.wrap{padding-top:10px}
-#player.fs #cpanel{bottom:calc(8px + env(safe-area-inset-bottom))}
 #player.fs #bar{display:none}
 #player.fs .vid{position:absolute;max-height:none}
-@media (max-width:420px){#icons button{height:40px;min-height:40px}#icons svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="player">
-  <div class="vid"><div id="vrot"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
-    <div id="ctl" hidden><div id="flash" hidden></div><div id="tip" hidden><span id="tipTxt"></span><button type="button" id="passDone">Xong</button></div><div id="cpanel">
-      <div id="pop" hidden></div>
-      <div id="seekRow"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Tua video"><span id="tDur">0:00</span></div>
-      <div id="icons"></div>
-    </div></div>
+  <div class="vid"><div id="vhint" hidden></div><div id="vrot"><div id="vwrap"><div id="dmbox"></div><iframe id="frame" hidden allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+    <div id="ctl" hidden><div id="flash" hidden></div><div id="tip" hidden><span id="tipTxt"></span><button type="button" id="passDone">Xong</button></div>
+      <div id="cui">
+        <div class="cdim"></div>
+        <div class="ctop"><button type="button" class="hit" data-a="x" aria-label="Thoát"></button><button type="button" class="hit" data-a="rot" aria-label="Xoay 90°"></button><span class="sp"></span><div class="vtrk trk hit" id="vtrk"><i></i><input id="vslide" type="range" min="0" max="100" value="100" aria-label="Âm lượng"></div><button type="button" class="hit" data-a="vol" aria-label="Âm lượng"></button></div>
+        <div class="cmid"><button type="button" class="hit s" data-a="prev" aria-label="Tập trước"></button><button type="button" class="hit m" data-a="back" aria-label="Lùi 10 giây"></button><button type="button" class="hit b" data-a="play" aria-label="Phát / Dừng"></button><button type="button" class="hit m" data-a="fwd" aria-label="Tới 10 giây"></button><button type="button" class="hit s" data-a="next" aria-label="Tập sau"></button></div>
+        <div class="cbot"><div class="crow"><span class="sp"></span><button type="button" class="hit hdb" data-a="q" aria-label="Chất lượng">HD</button></div><div class="trk hit" id="strk"><i></i><input id="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Tua video"></div><div class="ctime"><span id="tCur">0:00</span><span id="tDur">−0:00</span></div></div>
+        <div id="pop" class="hit" hidden></div>
+      </div>
+    </div>
   </div></div>
   <div id="bar">
-    <button id="prev" aria-label="Tập trước">◀</button>
     <div class="now" id="now"></div>
     <span class="ratio"><button id="rMinus" type="button" aria-label="Thu hẹp chiều ngang">−</button><button id="rReset" type="button" title="Bấm để về mặc định" aria-label="Tỉ lệ ngang, bấm để về mặc định">100%</button><button id="rPlus" type="button" aria-label="Kéo giãn chiều ngang">+</button></span>
-    <button id="next" class="pri" aria-label="Tập tiếp">Tập tiếp ▶</button>
+    <button id="next" type="button" class="ico" aria-label="Tập sau" title="Tập sau"><svg viewBox="0 0 24 24"><path d="M18 6v12" stroke-width="2.6"/><path d="M5 6.5v11a.8.8 0 0 0 1.2.7l8.3-5.5a.8.8 0 0 0 0-1.4L6.2 5.8A.8.8 0 0 0 5 6.5z" fill="currentColor" stroke="none"/></svg></button>
+    <span class="seg"><button id="fsNative" type="button" class="ico" title="Phóng to bằng trình gốc"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Gốc</button><button id="fsNew" type="button" class="ico" title="Phóng to bằng trình mới"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Mới</button></span>
     <button id="close" aria-label="Đóng trình phát">✕</button>
   </div>
 </div>
@@ -236,10 +253,10 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
         <button id="resume" class="pri"></button>
     <div class="tools">
       <select id="sort" aria-label="Sắp xếp">
-        <option value="ep">Theo số tập trong tên</option>
-        <option value="rev">Đảo ngược thứ tự gốc</option>
-        <option value="orig">Thứ tự gốc của Dailymotion</option>
-        <option value="date">Ngày đăng: cũ → mới</option>
+        <option value="ep">Theo số tập</option>
+        <option value="rev">Đảo ngược</option>
+        <option value="orig">Thứ tự gốc</option>
+        <option value="date">Ngày đăng cũ → mới</option>
       </select>
       <input id="q" type="search" placeholder="Tìm tập…" aria-label="Tìm tập">
     </div>
@@ -403,7 +420,6 @@ $('#list').addEventListener('click',e=>{const li=e.target.closest('li');if(li)pl
 $('#sort').addEventListener('change',()=>{ls.set('dm_sort_'+src.key,$('#sort').value);cur=-1;render()});
 $('#q').addEventListener('input',render);
 $('#next').addEventListener('click',()=>play(cur+1));
-$('#prev').addEventListener('click',()=>play(cur-1));
 $('#close').addEventListener('click',()=>{if(isFs)setFs(false);$('#frame').src='about:blank';if(dmp)try{dmp.pause()}catch{}$('#player').classList.remove('on')});
 $('#clearSeen').addEventListener('click',()=>{for(const v of videos)delete seen[v.id];ls.set('dm_seen',seen);render()});
 $('#auto').checked=ls.get('dm_auto',true);
@@ -472,9 +488,10 @@ async function playVideo(id,st,startQ){
       on(E.VIDEO_QUALITIESREADY,applyQuality);
       on(E.PLAYER_VOLUMECHANGE,s=>{if(typeof s.playerVolume==='number')vol=s.playerVolume;muted=!!s.playerIsMuted;if(!muted){gotUnmute=true;if(ctl.classList.contains('pass'))setTimeout(endPass,1500);ls.set('dm_sound',true)}setIcons()});
       on(E.VIDEO_START,autoSound);
-      $('#ctl').hidden=false;
+      dmp.getState().then(st=>{if(typeof st.playerIsMuted==='boolean'){muted=st.playerIsMuted;setIcons()}if(typeof st.playerVolume==='number')vol=st.playerVolume}).catch(()=>{});
+      $('#ctl').hidden=!isFs;
     }else{
-      $('#ctl').hidden=false;
+      $('#ctl').hidden=!isFs;
       await dmp.loadContent(st?{video:id,startTime:st}:{video:id});
     }
   }catch(e){console.warn('SDK lỗi, dùng iframe',e);sdk=null;dmp=null;useIframe(id,startQ)}
@@ -617,6 +634,9 @@ function layout(){
   if(r90)Object.assign(vr.style,{width:bh+'px',height:bw+'px',left:(bw-bh)/2+'px',top:(bh-bw)/2+'px'});
   else Object.assign(vr.style,{width:'100%',height:'100%',left:'0',top:'0'});
   vr.style.transform=rot?`rotate(${rot}deg)`:'';
+  $('#player').classList.toggle('rot',!!rot);
+  const viewW=isFs&&!rot?innerWidth:(r90?bh:bw), viewH=isFs&&!rot?innerHeight:(r90?bw:bh);
+  $('#ctl').classList.toggle('narrow',viewW<viewH||viewW<520);
 }
 window.addEventListener('resize',()=>{if($('#player').classList.contains('on'))layout()});
 function setRatio(f){
@@ -639,26 +659,25 @@ function setTheme(dark){
 $('#themeBtn').addEventListener('click',()=>{const d=!isDark();ls.set('dm_theme',d?'dark':'light');setTheme(d)});
 setTheme(isDark());
 function syncUI(){$('#syncBtn').hidden=!SYNC_API}
-// ---- Thanh điều khiển nổi ----
-const IC={"prev": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 5v14\" stroke-width=\"2.4\"/><path d=\"M19 5 8 12l11 7z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "back": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 6A7 7 0 1 1 5.4 10.6\"/><path d=\"M7.6 6 12.6 2.4v7.2z\" fill=\"currentColor\" stroke=\"none\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "pause": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 5h4v14H6zM14 5h4v14h-4z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "fwd": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 6A7 7 0 1 0 18.6 10.6\"/><path d=\"M16.4 6 11.4 2.4v7.2z\" fill=\"currentColor\" stroke=\"none\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "next": "<svg viewBox=\"0 0 24 24\"><path d=\"M18 5v14\" stroke-width=\"2.4\"/><path d=\"M5 5l11 7-11 7z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "rot": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"10\" height=\"17\"/><rect x=\"8\" y=\"12\" width=\"13\" height=\"8\" fill=\"#141414\"/><path d=\"M15 4h4v4\"/><path d=\"M16.5 8.5h5L19 11.5z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "vol": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9h4l5-4v14l-5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11\"/></svg>", "q": "<svg viewBox=\"0 0 24 24\"><rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\"/><text x=\"12\" y=\"15\" text-anchor=\"middle\" style=\"font-size:7.5px\">HD</text></svg>", "fs": "<svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg>", "fsx": "<svg viewBox=\"0 0 24 24\"><path d=\"M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\"><path d=\"M7 4.5v15L19.5 12z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "mute": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9h4l5-4v14l-5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15.5 9.5l5 5M20.5 9.5l-5 5\"/></svg>"};
-const ORDER=['prev','back','play','fwd','next','rot','vol','q','fs'];
-const TIP={prev:'Tập trước',back:'Lùi 10 giây',play:'Phát / Dừng',fwd:'Tới 10 giây',next:'Tập sau',rot:'Xoay 90°',vol:'Âm lượng',q:'Chất lượng',fs:'Phóng to',x:'Thoát phóng to'};
-$('#icons').innerHTML=ORDER.map(k=>`<button type="button" data-a="${k}" class="${k==='x'?'x':''}" title="${TIP[k]}" aria-label="${TIP[k]}">${IC[k==='play'?'pause':k]}</button>`).join('');
-let playing=false, seeking=false, hideT=0, lastTouch=0, muted=false, vol=1;
+// ---- Trình xem mới (kiểu trình phát của iPhone) ----
+const IC={"x": "<svg viewBox=\"0 0 24 24\"><path d=\"M5.5 5.5l13 13M18.5 5.5l-13 13\"/></svg>", "rot": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"3\" width=\"10\" height=\"17\"/><rect x=\"8\" y=\"12\" width=\"13\" height=\"8\" fill=\"#141414\"/><path d=\"M15 4h4v4\"/><path d=\"M16.5 8.5h5L19 11.5z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "vol": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9.5h3.5L11 5.5v13l-4.5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15 9a4.2 4.2 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11\"/></svg>", "mute": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 9.5h3.5L11 5.5v13l-4.5-4H3z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M15.5 9.5l5 5M20.5 9.5l-5 5\"/></svg>", "prev": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 6v12\" stroke-width=\"2.6\"/><path d=\"M19 6.5v11a.8.8 0 0 1-1.2.7L9.5 12.7a.8.8 0 0 1 0-1.4l8.3-5.5a.8.8 0 0 1 1.2.7z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "next": "<svg viewBox=\"0 0 24 24\"><path d=\"M18 6v12\" stroke-width=\"2.6\"/><path d=\"M5 6.5v11a.8.8 0 0 0 1.2.7l8.3-5.5a.8.8 0 0 0 0-1.4L6.2 5.8A.8.8 0 0 0 5 6.5z\" fill=\"currentColor\" stroke=\"none\"/></svg>", "back": "<svg viewBox=\"0 0 24 24\" stroke-width=\"1.6\"><path d=\"M12 4.5a8 8 0 1 1-7.4 5\"/><path d=\"M12 2.2 9 4.5l3 2.3\" fill=\"currentColor\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "fwd": "<svg viewBox=\"0 0 24 24\" stroke-width=\"1.6\"><path d=\"M12 4.5a8 8 0 1 0 7.4 5\"/><path d=\"M12 2.2 15 4.5l-3 2.3\" fill=\"currentColor\"/><text x=\"12\" y=\"15.6\" text-anchor=\"middle\">10</text></svg>", "pause": "<svg viewBox=\"0 0 24 24\"><rect x=\"5.5\" y=\"4\" width=\"4.5\" height=\"16\" rx=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><rect x=\"14\" y=\"4\" width=\"4.5\" height=\"16\" rx=\"1.6\" fill=\"currentColor\" stroke=\"none\"/></svg>", "play": "<svg viewBox=\"0 0 24 24\"><path d=\"M7 4.8v14.4a1 1 0 0 0 1.5.9l11.3-7.2a1 1 0 0 0 0-1.8L8.5 3.9A1 1 0 0 0 7 4.8z\" fill=\"currentColor\" stroke=\"none\"/></svg>"};
+for(const b of document.querySelectorAll('#cui [data-a]')){const k=b.dataset.a;if(IC[k])b.innerHTML=IC[k]}
+let playing=false, seeking=false, hideT=0, lastTouch=0, muted=true, vol=1;
 const ctl=$('#ctl');
 function setIcons(){
-  const pb=$('#icons [data-a=play]');pb.innerHTML=playing?IC.pause:IC.play;
-  const fb=$('#icons [data-a=fs]');fb.innerHTML=isFs?IC.fsx:IC.fs;fb.title=fb.ariaLabel=isFs?'Thu nhỏ':'Phóng to';
-  $('#icons [data-a=vol]').innerHTML=muted?IC.mute:IC.vol;
+  $('#cui [data-a=play]').innerHTML=playing?IC.pause:IC.play;
+  $('#cui [data-a=vol]').innerHTML=muted?IC.mute:IC.vol;
+  $('#vtrk').style.setProperty('--p',(muted?0:Math.round(vol*100))+'%');
 }
-function showCtl(){ctl.classList.add('show');ctl.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(hideCtl,2800)}
+function showCtl(){if(!isFs)return;ctl.classList.add('show');ctl.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(hideCtl,3000)}
 function hideCtl(){
   const touchy=Date.now()-lastTouch<5000||matchMedia('(hover:none)').matches;
-  if(!$('#pop').hidden||seeking||(!touchy&&$('#cpanel').matches(':hover'))){clearTimeout(hideT);hideT=setTimeout(hideCtl,2800);return}
+  const over=!touchy&&[...document.querySelectorAll('#cui .hit')].some(el=>el.matches(':hover'));
+  if(!$('#pop').hidden||seeking||over){clearTimeout(hideT);hideT=setTimeout(hideCtl,3000);return}
   ctl.classList.remove('show');ctl.classList.add('idle');
 }
 function closePop(){$('#pop').hidden=true;$('#pop').innerHTML=''}
-// ---- Bật tiếng / dùng nút gốc: nhường lớp phủ cho trình phát Dailymotion ----
+// ---- Bật tiếng: thử bằng lệnh, nếu bị chặn thì nhường cho trình phát Dailymotion ----
 let passT=0, gotUnmute=false;
 function endPass(){clearTimeout(passT);ctl.classList.remove('pass');$('#tip').hidden=true}
 function startPass(text){
@@ -678,12 +697,13 @@ async function unmute(){
 async function autoSound(){if(dmp&&ls.get('dm_sound',false)){try{dmp.setMute(false)}catch{}}}
 ctl.addEventListener('mousemove',()=>{if(Date.now()-lastTouch>800)showCtl()});
 ctl.addEventListener('mouseleave',()=>{if(Date.now()-lastTouch>800){clearTimeout(hideT);hideT=setTimeout(hideCtl,600)}});
-// Chạm: giữa = hiện/ẩn thanh; hai bên chạm đúp = tua 10 giây (chạm tiếp để tua thêm)
-let tapT=0, lastTap={t:0,side:''}, burst=0;
+const inPanel=e=>e.composedPath().some(el=>el.classList&&el.classList.contains('hit'));
+// Chạm: giữa = hiện/ẩn; hai bên chạm đúp = tua 10 giây (chạm tiếp để tua thêm); vuốt xuống = thoát
+let tapT=0, lastTap={t:0,side:''}, burst=0, sw=null;
 function sideOf(e){
   const rc=ctl.getBoundingClientRect();
-  const fx=rot?(e.clientY-rc.top)/rc.height:(e.clientX-rc.left)/rc.width;
-  return fx<0.35?'L':fx>0.65?'R':'M';
+  const f=rot?(e.clientY-rc.top)/rc.height:(e.clientX-rc.left)/rc.width;
+  return f<0.35?'L':f>0.65?'R':'M';
 }
 function flash(side,n){
   const f=$('#flash');f.textContent=side==='L'?`« ${n} giây`:`${n} giây »`;
@@ -695,8 +715,9 @@ ctl.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;
   lastTouch=Date.now();
   if(inPanel(e)){showCtl();return}
+  sw={x:e.clientX,y:e.clientY,t:Date.now()};
   const side=sideOf(e), now=Date.now();
-  if(side==='M'){clearTimeout(tapT);burst=0;toggleCtl();lastTap={t:now,side};return}
+  if(side==='M'){clearTimeout(tapT);burst=0;tapT=setTimeout(toggleCtl,150);lastTap={t:now,side};return}
   if(lastTap.side===side&&now-lastTap.t<(burst?700:300)){
     clearTimeout(tapT);burst+=10;seekBy(side==='L'?-10:10);flash(side,burst);
   }else{
@@ -704,48 +725,54 @@ ctl.addEventListener('pointerdown',e=>{
   }
   lastTap={t:now,side};
 });
-const inPanel=e=>e.composedPath().includes($('#cpanel'));
+ctl.addEventListener('pointerup',e=>{
+  if(!sw||e.pointerType==='mouse')return;
+  let dx=e.clientX-sw.x, dy=e.clientY-sw.y;
+  if(rot){const t=dx;dx=dy;dy=-t}
+  if(dy>80&&Math.abs(dx)<dy&&Date.now()-sw.t<800){clearTimeout(tapT);setFs(false)}
+  sw=null;
+});
 ctl.addEventListener('click',e=>{
   if(Date.now()-lastTouch<800||inPanel(e))return;
   if(!$('#pop').hidden){closePop();return}
   act('play');
 });
-ctl.addEventListener('dblclick',e=>{if(!inPanel(e)&&Date.now()-lastTouch>800)act('fs')});
+ctl.addEventListener('dblclick',e=>{if(!inPanel(e)&&Date.now()-lastTouch>800)setFs(false)});
 const fmtT=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 function onTime(st){
   if(seeking)return;
   const d=st.videoDuration||0,t=st.videoTime||0;
-  if(d){$('#seek').max=Math.floor(d);$('#tDur').textContent=fmtT(d)}
-  $('#seek').value=Math.floor(t);$('#tCur').textContent=fmtT(t);seekFill();
+  if(d)$('#seek').max=Math.floor(d);
+  $('#seek').value=Math.floor(t);showTimes();
 }
-function seekFill(){const sk=$('#seek'),mx=+sk.max||1;sk.style.setProperty('--p',Math.min(100,(+sk.value/mx)*100)+'%')}
-$('#seek').addEventListener('input',()=>{seeking=true;$('#tCur').textContent=fmtT(+$('#seek').value);seekFill();showCtl()});
+function showTimes(){
+  const sk=$('#seek'),t=+sk.value,mx=+sk.max||1;
+  $('#tCur').textContent=fmtT(t);$('#tDur').textContent='−'+fmtT(Math.max(0,mx-t));
+  $('#strk').style.setProperty('--p',Math.min(100,t/mx*100)+'%');
+}
+function seekFill(){showTimes()}
+$('#seek').addEventListener('input',()=>{seeking=true;showTimes();showCtl()});
 $('#seek').addEventListener('change',()=>{if(dmp)dmp.seek(+$('#seek').value);seeking=false});
+$('#vslide').addEventListener('input',e=>{vol=e.target.value/100;try{dmp.setVolume(vol)}catch{}if(muted&&vol>0)unmute();else setIcons();showCtl()});
 async function seekBy(dt){if(!dmp)return;const st=await dmp.getState();dmp.seek(Math.max(0,(st.videoTime||0)+dt));}
 function setFs(on){
   isFs=on;$('#player').classList.toggle('fs',on);document.body.style.overflow=on?'hidden':'';
   $('meta[name=theme-color]').content=on?'#000000':(isDark()?'#2b2b2b':'#d6d6d6');
-  setIcons();layout();
+  $('#ctl').hidden=!on||!dmp;
+  if(!on){closePop();ctl.classList.remove('show');endPass();rot=0}
+  layout();
+  if(on)showCtl();
 }
-async function openPop(kind){
+async function openPop(){
   const p=$('#pop');
-  if(!p.hidden&&p.dataset.k===kind){closePop();return}
-  p.dataset.k=kind;p.hidden=false;
-  if(kind==='vol'){
-    p.innerHTML=`<b>Âm lượng</b><button type="button" data-u>Bật tiếng</button><button type="button" data-m>Tắt tiếng</button><input type="range" min="0" max="100" value="${Math.round(vol*100)}" aria-label="Âm lượng"><button type="button" data-g>Dùng nút gốc của Dailymotion</button>`;
-    p.querySelector('[data-u]').onclick=()=>{closePop();unmute()};
-    p.querySelector('[data-m]').onclick=()=>{closePop();muted=true;ls.set('dm_sound',false);try{dmp.setMute(true)}catch{}setIcons()};
-    p.querySelector('[data-g]').onclick=()=>startPass('Đang dùng nút gốc của Dailymotion');
-    p.querySelector('input').oninput=e=>{vol=e.target.value/100;try{dmp.setVolume(vol)}catch{}};
-    p.querySelector('input').onchange=()=>{if(muted&&vol>0)unmute()};
-  }else{
-    let list=[],curQ='auto';
-    try{const st=await dmp.getState();list=(st.videoQualitiesList||[]).filter(q=>q!=='auto');curQ=String(st.videoQuality||'auto')}catch{}
-    const saved=ls.get('dm_quality','auto');
-    const opts=['auto',...list.map(String).sort((a,b)=>parseInt(b)-parseInt(a))];
-    p.innerHTML='<b>Chất lượng</b>'+opts.map(q=>`<button type="button" data-q="${esc(q)}" class="${q===saved?'on':''}">${q==='auto'?'Tự động':esc(q)+'p'}</button>`).join('')+(list.length?'':'<b>Video chưa báo các mức chất lượng</b>');
-    p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;ls.set('dm_quality',q);try{dmp.setQuality(q)}catch{}closePop()});
-  }
+  if(!p.hidden){closePop();return}
+  p.hidden=false;
+  let list=[];
+  try{const st=await dmp.getState();list=(st.videoQualitiesList||[]).filter(q=>q!=='auto')}catch{}
+  const saved=ls.get('dm_quality','auto');
+  const opts=['auto',...list.map(String).sort((a,b)=>parseInt(b)-parseInt(a))];
+  p.innerHTML='<b>Chất lượng</b>'+opts.map(q=>`<button type="button" data-q="${esc(q)}" class="${q===saved?'on':''}">${q==='auto'?'Tự động':esc(q)+'p'}${q===saved?' ✓':''}</button>`).join('')+(list.length?'':'<b>Video chưa báo các mức chất lượng</b>');
+  p.querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{e.stopPropagation();const q=b.dataset.q;ls.set('dm_quality',q);try{dmp.setQuality(q)}catch{}closePop()});
 }
 async function applyQuality(){
   const want=ls.get('dm_quality','auto');if(!dmp||want==='auto')return;
@@ -764,20 +791,28 @@ function act(a){
   else if(a==='prev')play(cur-1);
   else if(a==='next')play(cur+1);
   else if(a==='rot'){rot=rot?0:90;layout()}
-  else if(a==='vol'||a==='q')openPop(a);
-  else if(a==='fs')setFs(!isFs);
+  else if(a==='vol'){if(muted)unmute();else{muted=true;ls.set('dm_sound',false);try{dmp.setMute(true)}catch{}setIcons()}}
+  else if(a==='q')openPop();
   else if(a==='x')setFs(false);
 }
-$('#icons').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)});
-$('#pop').addEventListener('click',e=>e.stopPropagation());
-$('#seekRow').addEventListener('click',e=>e.stopPropagation());
+$('#cui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();act(b.dataset.a)}else if(e.target.closest('.hit'))e.stopPropagation()});
+// Phóng to bằng trình gốc (Dailymotion / iPhone)
+function vhint(t){const h=$('#vhint');h.textContent=t;h.hidden=false;clearTimeout(h._t);h._t=setTimeout(()=>h.hidden=true,4000)}
+$('#fsNative').addEventListener('click',()=>{
+  if(isFs)setFs(false);
+  let done=false;
+  try{if(dmp&&dmp.setFullscreen){dmp.setFullscreen(true);done=true}}catch{}
+  if(!done){const f=document.querySelector('#dmbox iframe')||$('#frame');try{(f.requestFullscreen||f.webkitRequestFullscreen).call(f)}catch{}}
+  setTimeout(()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)vhint('Nếu chưa phóng to, bấm nút ⛶ ở góc dưới phải của trình phát')},1200);
+});
+$('#fsNew').addEventListener('click',()=>setFs(!isFs));
 document.addEventListener('keydown',e=>{
-  if(!$('#player').classList.contains('on')||!$('#ov').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.id!=='seek')return;
+  if(!$('#player').classList.contains('on')||!$('#ov').hidden||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!['seek','vslide'].includes(document.activeElement.id))return;
   const k=e.key;
   if(k===' '){e.preventDefault();act('play')}
   else if(k==='ArrowLeft'){e.preventDefault();act('back')}
   else if(k==='ArrowRight'){e.preventDefault();act('fwd')}
-  else if(k==='f'||k==='F')act('fs');
+  else if(k==='f'||k==='F')setFs(!isFs);
   else if(k==='Escape'&&isFs)setFs(false);
 });
 setIcons();
