@@ -33,7 +33,7 @@ h1{font-size:20px;margin:4px 0 12px}
 #vwrap{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:top center}
 #dmbox,#frame{position:absolute!important;inset:0}
 #player iframe,#dmbox,#dmbox>*{width:100%;height:100%;border:0;display:block}
-#bar{display:flex;gap:6px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
+#bar{display:flex;gap:6px;padding:6px 8px;min-width:0;background:var(--bg);border-bottom:1px solid var(--line);align-items:center}
 #bar .now{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar button{padding:0 12px}
 #list{list-style:none;margin:8px 0 40px;padding:0}
@@ -180,6 +180,18 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #bar .ico{display:flex;align-items:center;gap:5px;padding:0 10px}
 #bar .ico svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
 #bar .seg{display:flex;flex:none}#bar .seg button+button{border-left:0}
+#bar .now b{font-weight:600}
+#bar>button,#bar .ratio,#bar .seg{flex:none}
+@media (max-width:600px){
+  #bar{gap:4px;padding:5px 6px}
+  #bar .now{flex:0 0 auto;min-width:2.6em;font-size:14px}
+  #bar .now .nt{display:none}
+  #bar button,#bar .ratio button{min-height:36px;height:36px;font-size:13px}
+  #bar .ratio button{min-width:30px;padding:0 4px}#rReset{min-width:46px}
+  #bar .ico{padding:0 7px;gap:4px}#bar .ico svg{width:14px;height:14px}
+  #bar #close{padding:0 9px}
+  #bar .sp{flex:1}
+}
 html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100%}
 #player.fs #ctl{touch-action:none}
 #player.fs{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
@@ -214,7 +226,7 @@ html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100
     </div>
   </div></div>
   <div id="bar">
-    <div class="now" id="now"></div>
+    <div class="now" id="now"></div><span class="sp" aria-hidden="true"></span>
     <span class="ratio"><button id="rMinus" type="button" aria-label="Thu hẹp chiều ngang">−</button><button id="rReset" type="button" title="Bấm để về mặc định" aria-label="Tỉ lệ ngang, bấm để về mặc định">100%</button><button id="rPlus" type="button" aria-label="Kéo giãn chiều ngang">+</button></span>
     <button id="next" type="button" class="ico" aria-label="Tập sau" title="Tập sau"><svg viewBox="0 0 24 24"><path d="M18 6v12" stroke-width="2.6"/><path d="M5 6.5v11a.8.8 0 0 0 1.2.7l8.3-5.5a.8.8 0 0 0 0-1.4L6.2 5.8A.8.8 0 0 0 5 6.5z" fill="currentColor" stroke="none"/></svg></button>
     <span class="seg"><button id="fsNative" type="button" class="ico" title="Phóng to bằng trình gốc"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Gốc</button><button id="fsNew" type="button" class="ico" title="Phóng to bằng trình mới"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Mới</button></span>
@@ -388,7 +400,7 @@ function play(k){
   const start=(t>10&&(!v.duration||t<v.duration-30))?`&startTime=${Math.floor(t)}`:'';
   const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
   playVideo(v.id,st,start);
-  $('#now').textContent=`#${k+1} · ${v.title}`;
+  $('#now').innerHTML=`<b>#${k+1}</b><span class="nt"> · ${esc(v.title)}</span>`;
   $('#player').classList.add('on');applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';seekFill();
   if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
