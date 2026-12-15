@@ -149,6 +149,7 @@ html[data-theme=dark] input[type=checkbox]{accent-color:#e8e8e8}
 #ctl.pass #cui{display:none}
 #cui{position:absolute;inset:0;opacity:0;transition:opacity .25s;pointer-events:none;color:#fff;font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 #ctl.show #cui{opacity:1;pointer-events:auto}
+#ctl.arming #cui .hit:not([data-a=play]),#ctl.arming #cui .trk input{pointer-events:none}
 #player.fs:not(.rot) #ctl{position:fixed;inset:0}
 .cdim{position:absolute;inset:0;background:rgba(0,0,0,.38)}
 #cui button{background:none;border:0;color:#fff;padding:0;min-height:0;display:grid;place-items:center;cursor:pointer}
@@ -706,7 +707,8 @@ function setIcons(){
   $('#cui [data-a=vol]').innerHTML=muted?IC.mute:IC.vol;
   $('#vtrk').style.setProperty('--p',(muted?0:Math.round(vol*100))+'%');
 }
-function showCtl(){if(!isFs)return;ctl.classList.add('show');ctl.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(hideCtl,3000)}
+let shownAt=0;
+function showCtl(){if(!isFs)return;if(!ctl.classList.contains('show')){shownAt=Date.now();ctl.classList.add('arming');setTimeout(()=>ctl.classList.remove('arming'),500)}ctl.classList.add('show');ctl.classList.remove('idle');clearTimeout(hideT);hideT=setTimeout(hideCtl,3000)}
 function hideCtl(){
   const touchy=Date.now()-lastTouch<5000||matchMedia('(hover:none)').matches;
   const over=!touchy&&[...document.querySelectorAll('#cui .hit')].some(el=>el.matches(':hover'));
@@ -874,7 +876,10 @@ function act(a){
   else if(a==='q')openPop();
   else if(a==='x')setFs(false);
 }
-$('#cui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();act(b.dataset.a)}else if(e.target.closest('.hit'))e.stopPropagation()});
+$('#cui').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.stopPropagation();
+  // cú chạm vừa làm hiện thanh: chỉ cho Phát/Dừng ăn, các nút khác bỏ qua
+  if(Date.now()-shownAt<500&&b.dataset.a!=='play'){showCtl();return}
+  act(b.dataset.a)}else if(e.target.closest('.hit'))e.stopPropagation()});
 // Phóng to bằng trình gốc (Dailymotion / iPhone)
 function vhint(t){const h=$('#vhint');h.textContent=t;h.hidden=false;clearTimeout(h._t);h._t=setTimeout(()=>h.hidden=true,4000)}
 $('#fsNative').addEventListener('click',()=>{
