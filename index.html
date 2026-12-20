@@ -318,8 +318,9 @@ function parse(input){
   let m=s.match(/^dmgroup:([^:]+):(.+)$/); if(m) return {type:'group',id:m[1],gk:decodeURIComponent(m[2])};
   m=s.match(/playlist[\/=](x[a-z0-9]+)/i); if(m) return {type:'playlist',id:m[1]};
   if(/^x[a-z0-9]{3,}$/i.test(s)) return {type:'playlist',id:s};
-  m=s.match(/dailymotion\.com\/([A-Za-z0-9_.\-]+)\/?(?:[?#]|$)/i);
-  if(m && !/^(video|embed|search|playlist|us|fr|library|following)$/i.test(m[1])) return {type:'user',id:m[1]};
+  m=s.match(/dailymotion\.com\/(?:user|channel)\/([A-Za-z0-9_.\-]+)/i); if(m) return {type:'user',id:m[1]};
+  m=s.match(/dailymotion\.com\/([A-Za-z0-9_.\-]+)(?:\/[^?#]*)?(?:[?#]|$)/i);
+  if(m && !/^(video|embed|search|playlist|us|fr|library|following|user|channel)$/i.test(m[1])) return {type:'user',id:m[1]};
   m=s.match(/^@?([A-Za-z0-9_.\-]+)$/); if(m) return {type:'user',id:m[1]};
   return null;
 }
@@ -351,11 +352,23 @@ function seriesName(t){
   let n=parts[0]&&parts[0].length>=4?parts[0]:clean.trim();
   return n.length>70?n.slice(0,68)+'…':n;
 }
+function prefixOf(t){
+  let m=t.match(/^\s*\[([^\]]{2,40})\]/);if(m)return '['+m[1].trim()+']';
+  m=t.match(/^(.{4,50}?)\s*(?:\s[-–—|]\s|:)/);return m?m[1].trim():'';
+}
 function groupVideos(vids){
   const map=new Map();
   for(const v of vids){const k=seriesKey(v.title);if(!map.has(k))map.set(k,{key:k,list:[],last:0});const g=map.get(k);g.list.push(v);g.last=Math.max(g.last,v.created_time||0)}
-  const groups=[],singles=[];
+  const groups=[];let singles=[];
   for(const g of map.values()){if(g.list.length>=2){g.name=seriesName(g.list[g.list.length-1].title);groups.push(g)}else singles.push(...g.list)}
+  // video lẻ cùng nhãn đầu tên (ví dụ "[CHÀO 2021] …", "GẶP NHAU CUỐI TUẦN - …") gom thành tuyển tập
+  const pre=new Map();
+  for(const v of singles){const p=prefixOf(v.title);if(!p)continue;const k='pre:'+p.toLowerCase();if(!pre.has(k))pre.set(k,{key:k,name:p,list:[],last:0});const g=pre.get(k);g.list.push(v);g.last=Math.max(g.last,v.created_time||0)}
+  for(const g of pre.values())if(g.list.length>=3){groups.push(g);map.set(g.key,g);const ids=new Set(g.list.map(v=>v.id));singles=singles.filter(v=>!ids.has(v.id))}
+  // nhóm nhỏ (2 video) cùng nhãn với một tuyển tập thì nhập vào tuyển tập đó
+  for(let i=groups.length-1;i>=0;i--){const g=groups[i];if(g.key.startsWith('pre:')||g.list.length>2)continue;
+    const p=prefixOf(g.list[0].title),t=p&&pre.get('pre:'+p.toLowerCase());
+    if(t&&t.list.length>=3&&g.list.every(v=>prefixOf(v.title)===p)){t.list.push(...g.list);t.last=Math.max(t.last,g.last);map.set(g.key,t);groups.splice(i,1)}}
   groups.sort((a,b)=>b.last-a.last);
   return {groups,singles,map};
 }
@@ -399,7 +412,7 @@ async function load(input,opt={}){
       const grp=p.gk==='__le__'?null:g.map.get(p.gk);
       all=p.gk==='__le__'?g.singles:(grp?grp.list:[]);
       if(!all.length)throw new Error('kênh không còn video của bộ này');
-      name=(p.gk==='__le__'?'Video lẻ':seriesName(all[all.length-1].title))+' · '+i.screenname;
+      name=(p.gk==='__le__'?'Video lẻ':(grp.name||seriesName(all[all.length-1].title)))+' · '+i.screenname;
     }else{
       const i=await getJSON(`${API}/user/${p.id}?fields=screenname`);
       name='Kênh '+i.screenname;
