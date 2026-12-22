@@ -223,6 +223,18 @@ html.fsmode,html.fsmode body{overflow:hidden;overscroll-behavior:none;height:100
 #player.on~.wrap{padding-top:10px}
 #player.fs #bar{display:none}
 #player.fs .vid{position:absolute;max-height:none}
+
+/* ---- Màn hình ngang: trình phát bên trái, danh sách tập bên phải ---- */
+@media (orientation:landscape) and (min-width:640px){
+  body.side{display:grid;grid-template-columns:minmax(0,62fr) minmax(0,38fr);height:100vh;height:100dvh;overflow:hidden}
+  body.side #player.on:not(.fs){grid-column:1;grid-row:1;position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:center;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  body.side #player.on:not(.fs) .vid{max-height:calc(100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important}
+  body.side .wrap{grid-column:2;grid-row:1;height:100vh;height:100dvh;overflow-y:auto;max-width:none;margin:0;
+    padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 10px!important;border-left:1px solid var(--line)}
+  body.side .top h1{font-size:17px}
+  body.side #list img{width:84px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -496,7 +508,7 @@ function play(k){
   const st=(t>10&&(!v.duration||t<v.duration-30))?Math.floor(t):0;
   playVideo(v.id,st,start);
   $('#now').innerHTML=`<b>#${k+1}</b><span class="nt"> · ${esc(v.title)}</span>`;
-  $('#player').classList.add('on');applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';seekFill();
+  $('#player').classList.add('on');sideMode();applyRatio();$('#seek').value=0;$('#tCur').textContent='0:00';seekFill();
   if(!seen[v.id])seen[v.id]=1;ls.set('dm_seen',seen);
   ls.set('dm_last_'+src.key,v.id);
   const rec=ls.get('dm_recent',[]), e=rec.find(r=>r.key===src.key);
@@ -787,7 +799,8 @@ const IC={"x": "<svg viewBox=\"0 0 24 24\"><path d=\"M5.5 5.5l13 13M18.5 5.5l-13
 for(const b of document.querySelectorAll('#cui [data-a]')){const k=b.dataset.a;if(IC[k])b.innerHTML=IC[k]}
 let playing=false, seeking=false, hideT=0, lastTouch=0, muted=true, vol=1;
 const ctl=$('#ctl');
-function updateDim(){document.body.classList.toggle('watching',playing&&$('#player').classList.contains('on')&&!isFs)}
+function sideMode(){document.body.classList.toggle('side',$('#player').classList.contains('on'));if($('#player').classList.contains('on'))layout()}
+function updateDim(){sideMode();document.body.classList.toggle('watching',playing&&$('#player').classList.contains('on')&&!isFs)}
 function setIcons(){
   updateDim();
   $('#cui [data-a=play]').innerHTML=playing?IC.pause:IC.play;
